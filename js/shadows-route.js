@@ -3243,8 +3243,8 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
         position:absolute !important; right:10px; bottom:130px; z-index:100;
         display:none; align-items:center; justify-content:center;
         width:42px; height:42px; min-width:42px; padding:0;
-        border:1px solid #303b4f; border-radius:12px;
-        background:#020406; color:#fff; box-shadow:0 2px 6px rgba(0,0,0,.35);
+        border:1px solid var(--mui-line, rgba(255,255,255,.14)); border-radius:12px;
+        background:rgba(22,26,32,0.94); color:var(--mui-text, #fff); box-shadow:0 2px 6px rgba(0,0,0,.35);
       }
       #rsBtnCompartirPunto.rs-visible{ display:inline-flex; }
       #rsBtnCompartirPunto[hidden]{ display:none !important; }
@@ -3280,14 +3280,14 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
         position:absolute !important; right:10px; bottom:180px; z-index:100;
         display:inline-flex; align-items:center; justify-content:center;
         gap:7px; width:auto; min-width:42px; height:42px; padding:0 12px 0 4px !important;
-        border:1px solid #303b4f !important; border-radius:12px !important;
-        background:#020406 !important; color:#fff !important;
+        border:1px solid var(--mui-line, rgba(255,255,255,.14)) !important; border-radius:12px !important;
+        background:rgba(22,26,32,0.94) !important; color:var(--mui-text, #fff) !important;
         box-shadow:0 2px 6px rgba(0,0,0,.35) !important;
         font-family:inherit; font-size:12px; font-weight:600; line-height:1.1;
         white-space:nowrap; cursor:pointer;
       }
       #rsBtnIrAlPunto[hidden]{ display:none !important; }
-      #rsBtnIrAlPunto:hover{ filter:brightness(1.08); }
+      #rsBtnIrAlPunto:hover{ background:#232A34 !important; filter:none !important; }
       #rsBtnIrAlPunto > svg{ display:block; width:34px; height:34px; flex:0 0 auto; pointer-events:none; border-radius:9px; }
       #rsBtnIrAlPunto .rs-ir-txt{ pointer-events:none; }
       #rsBtnIrAlPunto:disabled{ opacity:.55; }
@@ -3298,12 +3298,12 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
         position:absolute !important; right:10px; bottom:236px; z-index:100;
         display:inline-flex; align-items:center; justify-content:center;
         width:42px; min-width:42px; height:42px; padding:0;
-        border:1px solid #303b4f; border-radius:12px;
-        background:#020406; color:#fff; box-shadow:0 2px 6px rgba(0,0,0,.35);
+        border:1px solid var(--mui-line, rgba(255,255,255,.14)); border-radius:12px;
+        background:rgba(22,26,32,0.94); color:var(--mui-text, #fff); box-shadow:0 2px 6px rgba(0,0,0,.35);
         cursor:pointer;
       }
       #rsBtnQuitarPunto[hidden]{ display:none !important; }
-      #rsBtnQuitarPunto:hover{ filter:brightness(1.08); }
+      #rsBtnQuitarPunto:hover{ background:#232A34; filter:none !important; }
       #rsBtnQuitarPunto > svg{ display:block; width:18px; height:18px; pointer-events:none; }
       @media (max-width:480px){
         #rsMapControls{ gap:3px; top:8px; left:8px; }
@@ -3407,7 +3407,7 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
       '<path d="M100 146c-25-25-25 25 0 0 25-25 25 25 0 0Z" fill="none" stroke="#ff2a4b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<path d="M60 165q20-10 40 0t40 0M65 175q17.5-8 35 0t35 0" fill="none" stroke="#00e5ff" stroke-width="5" stroke-linecap="round"/>' +
       '</g></defs>' +
-      '<rect width="256" height="256" rx="44" ry="44" fill="#020406"/>' +
+      '<rect width="256" height="256" rx="44" ry="44" fill="none"/>' +
       '<g stroke="#2a3340" stroke-width="10" stroke-linecap="round" fill="none">' +
       '<line x1="68" y1="130" x2="192" y2="60"/><line x1="68" y1="130" x2="192" y2="200"/></g>' +
       '<g transform="translate(68 130) scale(.26)" filter="url(#rsGlow)"><use href="#rsManolitLogo" transform="translate(-100 -150)"/></g>' +
@@ -3533,7 +3533,7 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
     });
     // SVG de dirección exacto solicitado: Manolit inclinado apuntando al punto.
     // Se omite el bloque C2PA <metadata> del pegado porque no se representa.
-    const ICONO_RUTA_PUNTO = '<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><defs><filter id="glowDir" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="100%" height="100%" fill="#020406"/><ellipse cx="91" cy="202" rx="22" ry="6" fill="#000" opacity="0.6"/><g transform="translate(118,110) rotate(18) scale(0.62) translate(-100,-150)" filter="url(#glowDir)"><path d="M 100,30 C 30,110 30,210 100,290" fill="none" stroke="#ff2a4b" stroke-width="5" stroke-linecap="round"/><path d="M 100,30 C 170,110 170,210 100,290 Z" fill="#ff2a4b" opacity="0.14" stroke="#ff2a4b" stroke-width="5" stroke-linejoin="round"/><circle cx="100" cy="150" r="45" fill="none" stroke="#ffcc00" stroke-width="4"/><path d="M 100,146 C 75,121 75,171 100,146 C 125,121 125,171 100,146 Z" fill="none" stroke="#ff2a4b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M 60,165 Q 80,155 100,165 T 140,165" fill="none" stroke="#00e5ff" stroke-width="5" stroke-linecap="round"/><path d="M 65,175 Q 82.5,167 100,175 T 135,175" fill="none" stroke="#00e5ff" stroke-width="4" stroke-linecap="round"/></g><circle cx="91" cy="196" r="4" fill="#ffffff"/></svg>';
+    const ICONO_RUTA_PUNTO = '<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><defs><filter id="glowDir" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="100%" height="100%" fill="none"/><ellipse cx="91" cy="202" rx="22" ry="6" fill="#000" opacity="0.6"/><g transform="translate(118,110) rotate(18) scale(0.62) translate(-100,-150)" filter="url(#glowDir)"><path d="M 100,30 C 30,110 30,210 100,290" fill="none" stroke="#ff2a4b" stroke-width="5" stroke-linecap="round"/><path d="M 100,30 C 170,110 170,210 100,290 Z" fill="#ff2a4b" opacity="0.14" stroke="#ff2a4b" stroke-width="5" stroke-linejoin="round"/><circle cx="100" cy="150" r="45" fill="none" stroke="#ffcc00" stroke-width="4"/><path d="M 100,146 C 75,121 75,171 100,146 C 125,121 125,171 100,146 Z" fill="none" stroke="#ff2a4b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M 60,165 Q 80,155 100,165 T 140,165" fill="none" stroke="#00e5ff" stroke-width="5" stroke-linecap="round"/><path d="M 65,175 Q 82.5,167 100,175 T 135,175" fill="none" stroke="#00e5ff" stroke-width="4" stroke-linecap="round"/></g><circle cx="91" cy="196" r="4" fill="#ffffff"/></svg>';
     const btnIrAlPunto = document.createElement('button');
     btnIrAlPunto.type = 'button';
     btnIrAlPunto.id = 'rsBtnIrAlPunto';
@@ -7775,15 +7775,13 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
         const nota = ruta.duracionEstimada ? ` (${t('routeEstimated', 'tiempo estimado a paso normal')})` : '';
         const notaSombra = ruta.coberturaSombraPct != null ? ` · ${ruta.coberturaSombraPct}% ${t('shadeCoverage', 'en sombra')}` : '';
         const resumenRuta = `${t('routeReal', 'Ruta real')}: ${ruta.distanciaKm} km · ${ruta.duracionMin} ${t('minWalk', 'min a pie')}${nota}${notaSombra}.`;
-                mostrarEstado(resumenRuta, 'ok');
-        // El resumen de la ruta («Ruta: X km · Y min») se enseña DENTRO del
-        // mapa: fijarTarjetaRutaFlotante(true) traslada la etiqueta de estado
-        // a .map-wrap (el CSS .map-wrap .rs-status-toggle:has(...) la deja
-        // flotando arriba a la izquierda). OJO: la clase se mantiene porque
-        // es el latido que sigue confort-ruta.js para saber que hay ruta
-        // viva; sin ella, el panel UTCI se cerraría solo a los 700 ms.
+        // El resumen de la ruta ya vive en el panel de modos (derecha del
+        // mapa): la tarjeta flotante duplicada («Ruta: X km · Y min») fue
+        // eliminada porque estropeaba el mapa. La clase rs-status-ruta se
+        // mantiene porque es el latido que sigue confort-ruta.js para saber
+        // que hay ruta viva; sin ella, el panel UTCI se cerraría solo a los
+        // 700 ms.
         statusEl.classList.add('rs-status-ruta');
-        fijarTarjetaRutaFlotante(true);
         resumenRutaAccesible = resumenRuta;
         actualizarResumenAccesible();
         mostrarBadgeSombra(ruta.coberturaSombraPct);

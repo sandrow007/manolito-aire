@@ -89,33 +89,36 @@ window.ManolitCO2 = (function () {
 
   function inyectarEstilos() {
     if (document.getElementById('co2-estilos')) return;
-    /* (nov-2026) Cristal glossy, elegante y más pequeño: mismo lenguaje que
-       las tarjetas flotantes del mapa (cristal oscuro translúcido, desenfoque
-       y filo de acento), pero un punto más luminoso para que respire sobre
-       la página. Se adapta al móvil por debajo de 640 px. */
+    /* (nov-2026) Compacto, discreto y centrado sobre el mapa: flota bajo el
+       buscador sin alterar el layout (posición absoluta) y su altura es
+       invariable: la franja del resultado está reservada desde el principio
+       (visibility, no display), así elegir un medio nunca reescala la caja. */
     var css = ''
-      + '.co2-caja{margin:0 0 10px;padding:9px 12px;max-width:min(440px,100%);box-sizing:border-box;'
-      + 'border:1px solid rgba(255,255,255,.14);border-top-color:rgba(255,255,255,.26);'
-      + 'border-radius:14px;background:linear-gradient(160deg,rgba(23,28,36,.72) 0%,rgba(15,20,28,.80) 100%);'
-      + 'backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);'
-      + 'box-shadow:0 8px 24px rgba(6,12,20,.28),inset 0 1px 0 rgba(255,255,255,.10);'
-      + 'color:#e7edf3;font-family:\'Segoe UI\',system-ui,-apple-system,sans-serif;font-size:12.5px;line-height:1.4}'
-      + '.co2-pregunta{margin:0 0 7px;color:#fff;font-weight:600;font-size:12.5px;letter-spacing:-.01em}'
-      + '.co2-opciones{display:flex;flex-wrap:wrap;gap:5px}'
-      + '.co2-opcion{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#d5dee7;'
-      + 'border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:600;cursor:pointer;'
+      + '.co2-caja{position:absolute;left:50%;transform:translateX(-50%);z-index:29;'
+      + 'margin:0;padding:7px 11px;max-width:min(360px,calc(100% - 24px));box-sizing:border-box;'
+      + 'border:1px solid rgba(255,255,255,.12);border-top-color:rgba(255,255,255,.22);'
+      + 'border-radius:12px;background:linear-gradient(160deg,rgba(23,28,36,.78) 0%,rgba(15,20,28,.86) 100%);'
+      + 'backdrop-filter:blur(12px) saturate(150%);-webkit-backdrop-filter:blur(12px) saturate(150%);'
+      + 'box-shadow:0 6px 18px rgba(6,12,20,.25),inset 0 1px 0 rgba(255,255,255,.08);'
+      + 'color:#e7edf3;font-family:\'Segoe UI\',system-ui,-apple-system,sans-serif;font-size:11px;line-height:1.35}'
+      + '.co2-pregunta{margin:0 0 5px;color:#fff;font-weight:600;font-size:11px;letter-spacing:-.01em;'
+      + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '.co2-opciones{display:flex;flex-wrap:wrap;gap:4px}'
+      + '.co2-opcion{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#d5dee7;'
+      + 'border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:600;cursor:pointer;'
       + 'transition:background .16s ease,border-color .16s ease,color .16s ease}'
       + '.co2-opcion:hover{border-color:rgba(230,161,0,.6);color:#E6A100}'
       + '.co2-opcion.activa{background:#E6A100;border-color:#E6A100;color:#1a1005}'
-      + '.co2-resultado{margin:7px 0 0;color:#7ee2a8;font-weight:600;font-size:12px}'
-      + '.co2-nota{margin:5px 0 0;font-size:10.5px;color:rgba(214,226,238,.62)}'
+      /* Franja del resultado: altura fija reservada desde el inicio; solo se
+         hace visible al elegir, sin cambiar nunca el tamaño de la caja. */
+      + '.co2-resultado{height:2.6em;margin:4px 0 0;overflow:hidden;color:#7ee2a8;font-weight:600;'
+      + 'font-size:10.5px;line-height:1.3;visibility:hidden}'
+      + '.co2-resultado.visible{visibility:visible}'
       + '@media (max-width:640px){'
-      + '.co2-caja{margin:0 0 8px;padding:8px 10px;border-radius:12px;font-size:12px}'
-      + '.co2-pregunta{font-size:12px;margin-bottom:6px}'
-      + '.co2-opciones{gap:4px}'
-      + '.co2-opcion{padding:4px 8px;font-size:11px}'
-      + '.co2-resultado{font-size:11.5px;margin-top:6px}'
-      + '.co2-nota{font-size:10px;line-height:1.35}'
+      + '.co2-caja{padding:6px 9px;max-width:calc(100% - 16px)}'
+      + '.co2-pregunta{font-size:10.5px}'
+      + '.co2-opcion{padding:2px 7px;font-size:10px}'
+      + '.co2-resultado{font-size:10px;height:2.6em}'
       + '}';
     var style = document.createElement('style');
     style.id = 'co2-estilos';

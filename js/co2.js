@@ -157,7 +157,6 @@ window.ManolitCO2 = (function () {
     var resultado = document.createElement('p');
     resultado.className = 'co2-resultado';
     resultado.setAttribute('role', 'status');
-    resultado.hidden = true;
 
     OPCIONES.forEach(function (op) {
       var boton = document.createElement('button');

@@ -6760,26 +6760,15 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
     const lado = Math.round(rp.width);
     const sep = 10;
     const hueco = 8;
-    const margenInferior = 44; // deja libre la atribución del mapa
     const xPila = rp.left - origenX;
     const bajoPila = rp.bottom - origenY;
     // Tres piezas (28-nov-2026): «Calcular ruta» + Compartir + Quitar punto.
-    const cabeDebajo = bajoPila + sep + lado * 3 + hueco * 2 <= altoCont - margenInferior;
-    let x = xPila;
-    let yIr;
-    let yCompartir;
-    let yQuitar;
-    if (cabeDebajo) {
-      yIr = bajoPila + sep;
-      yCompartir = yIr + lado + hueco;
-      yQuitar = yCompartir + lado + hueco;
-    } else {
-      const pilaALaDerecha = xPila + lado / 2 > anchoCont / 2;
-      x = pilaALaDerecha ? xPila - sep - lado : xPila + lado + sep;
-      yQuitar = bajoPila - lado;
-      yCompartir = yQuitar - lado - hueco;
-      yIr = yCompartir - lado - hueco;
-    }
+    // SIEMPRE en columna bajo la botonera, encajadas a su borde derecho:
+    // nunca a un lado de la pila (rompe la alineación del conjunto).
+    const x = xPila;
+    const yIr = bajoPila + sep;
+    const yCompartir = yIr + lado + hueco;
+    const yQuitar = yCompartir + lado + hueco;
     const fijar = (el, top) => {
       if (!el) return;
       const estilo = el.style;

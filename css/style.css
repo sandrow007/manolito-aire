@@ -16,6 +16,7 @@
   --line: rgba(14,59,71,0.14);
   --surface: rgba(255,255,255,0.85);
   --border: rgba(14,59,71,0.14);
+  --hover: rgba(14,59,71,0.08);
 
   /* --- acento (tema de color, cambiable) --- */
   --accent: #FF6B1A;      /* mandarina de Sevilla, por defecto */
@@ -80,6 +81,7 @@
   --breath-bad:#FF00E5;
   --surface: rgba(10,12,31,0.88);
   --border: rgba(0,240,255,0.18);
+  --hover: rgba(232,240,255,0.10);
 }
 
 /* --- variantes de acento (paletas alternativas, todas con carácter) --- */
@@ -800,17 +802,26 @@ body.mode-peque .peque-message { animation: pequePop 0.55s cubic-bezier(0.34, 1.
 .city-dropdown-btn::after { content: '▾'; font-size: 0.8rem; margin-left: 0.3rem; }
 .city-dropdown-list {
   position: absolute; top: calc(100% + 0.5rem); left: 50%; transform: translateX(-50%);
-  background: var(--surface, #fff); backdrop-filter: blur(12px); border: 1px solid var(--border, #ccc);
+  background: var(--surface, #fff); border: 1px solid var(--border, #ccc);
   border-radius: 1rem; box-shadow: 0 8px 24px rgba(0,0,0,0.12); list-style: none; padding: 0.4rem 0;
   margin: 0; width: max-content; min-width: 220px; z-index: 100; display: none;
+  max-height: min(320px, 55vh); overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 .city-dropdown-list.open { display: block; }
 .city-dropdown-list li {
-  padding:.6rem 1.2rem; font-family:var(--font-body); font-size:.95rem;
+  padding:.5rem 1.1rem; font-family:var(--font-body); font-size:.88rem;
   color: var(--text, #333); cursor: pointer; transition: background 0.15s;
+  white-space: nowrap;
 }
 .city-dropdown-list li:hover { background: var(--hover, #f0f0f0); }
 .city-dropdown-list li.selected { font-weight: 700; background: var(--hover, #e8e8e8); }
+/* En noche el desplegable debe LEVANTARSE sobre la tarjeta del hero, no
+   fundirse con ella: superficie un punto más clara y filo neón más visible. */
+[data-theme="dark"] .city-dropdown-list{
+  background:#141838; border-color:rgba(0,240,255,.32);
+  box-shadow:0 12px 32px rgba(0,0,0,.5);
+}
 
 /* ============================================================
    APARTADO DE DONACIONES (DISCRETO)

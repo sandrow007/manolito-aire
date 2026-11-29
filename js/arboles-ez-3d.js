@@ -1326,6 +1326,14 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
           // un poco en invierno): nunca dorada, nunca desnuda.
           var hex = est.color;
           if (palma && palma.follajeHex) hex = palma.follajeHex[estacion] || palma.follajeHex.verano;
+          // (28-nov-2026, FIX PINO DESNUDO) El pino se construye con su
+          // paleta PROPIA de conífera (0x355638/0x314f34/0x2c4a30), no con
+          // la tabla perenne genérica. Si aquí no se repite ese mapeo,
+          // String(hex) === color nunca coincide y TODAS sus mallas de
+          // hojas quedan visible=false: el pino sale sólo con el tronco.
+          if (tipo === 'pino') {
+            hex = estacion === 'invierno' ? 0x2c4a30 : (estacion === 'otono' ? 0x314f34 : 0x355638);
+          }
           mallaHojas.visible = String(hex) === color;
           mallaHojas.material.color.setHex(hex);
           mallaHojas.material.emissive.setHex(hex);

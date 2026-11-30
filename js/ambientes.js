@@ -246,13 +246,11 @@
       // Monstruito asomando abajo a la derecha
       '<svg class="festijo-fig festijo-monstruo" viewBox="0 0 56 52" width="66" height="62" aria-hidden="true"><path d="M12 22 L7 8 L19 17 Z M44 22 L49 8 L37 17 Z" fill="#16a34a"/><path d="M6 52 Q4 20 28 20 Q52 20 50 52 Z" fill="#16a34a"/><circle cx="20" cy="34" r="6.5" fill="#f8fafc"/><circle cx="36" cy="34" r="6.5" fill="#f8fafc"/><circle cx="21.5" cy="35" r="3" fill="#14532d"/><circle cx="34.5" cy="35" r="3" fill="#14532d"/><path d="M22 44 L34 44 L28 49 Z" fill="#f8fafc"/></svg>',
     navidad:
-      // Nieve cayendo: 9 copos individuales '❅'.
-      // 30-nov-2026: la NIEVE SE QUEDA (el jefe no pidió quitarla); solo se
-      // guardan las bolas. Si BOLAS_ACTIVA es false se omite el bloque de
-      // bolas de abajo (véase el filtro en ponerFestejo).
-      '<div class="festijo-nieve" aria-hidden="true">' +
-        '<div class="festijo-copo"></div>'.repeat(9) +
-      '</div>' +
+      // 30-nov-2026 (6º): la nieve deja de ser texto con fade CSS (los
+      // copos se desvanecían a mitad de pantalla y jamás llegaban al mapa)
+      // y pasa a la SIMULACIÓN EN CANVAS de arrancarNieveCanvas(): caen
+      // hasta el suelo, chocan, se derriten y se acumulan bajo el muñeco.
+      // Aquí ya no se pinta ningún copo de texto.
       // 30-nov-2026: las 12 bolas (8 oficiales + 4 premium) viven ahora en
       // la variable BOLAS_HTML de arriba; se pintan o no según BOLAS_ACTIVA
       // (véase ponerFestejo). Aquí ya no se escriben.
@@ -265,6 +263,214 @@
       // Regalo abajo a la derecha
       '<svg class="festijo-fig festijo-regalo" viewBox="0 0 60 60" width="60" height="60" aria-hidden="true"><rect x="10" y="24" width="40" height="28" fill="#dc2626"/><rect x="26" y="24" width="8" height="28" fill="#eab308"/><rect x="6" y="15" width="48" height="11" rx="2" fill="#b91c1c"/><rect x="26" y="15" width="8" height="11" fill="#eab308"/><circle cx="24" cy="13" r="5" fill="#eab308"/><circle cx="36" cy="13" r="5" fill="#eab308"/><circle cx="30" cy="14" r="3" fill="#ca8a04"/></svg>'
   };
+
+  /* ---- NIEVE REALISTA EN CANVAS (30-nov-2026, 6º) ----
+     Los copos caen de verdad hasta el SUELO del viewport: ya no se
+     desvanecen a mitad de camino, así que cruzan el mapa y el chat y se
+     ven aterrizar. Al tocar el suelo CHOCAN (anillo de salpicadura) y se
+     DERRITEN (se achatan y se apagan). Y debajo del muñeco de nieve la
+     nieve se ACUMULA: cada copo que aterriza en su zona engorda un manto
+     blanco hasta una cantidad tope, que queda bien.
+     Barato: un solo canvas, un solo rAF, ~70 copos según pantalla, pausa
+     con la pestaña oculta y NADA con prefers-reduced-motion. */
+  function arrancarNieveCanvas() {
+    if (document.getElementById('festijo-nieve-canvas')) return; // doble carga: jamás
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    } catch (e) { }
+    var canvas = document.createElement('canvas');
+    canvas.id = 'festijo-nieve-canvas';
+    canvas.className = 'festijo-nieve-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext('2d');
+    if (!ctx) { if (canvas.parentNode) canvas.parentNode.removeChild(canvas); return; }
+
+    var dpr = 1, W = 0, H = 0;
+
+    /* Zona del muñeco: se mide de verdad (abajo a la izquierda). Mientras
+       está oculto (splash / puerta de idiomas) su rectángulo vale 0 y no
+       hay manto: en la intro solo nieva, como manda la casa. */
+    var muneco = null;
+    function medirMuneco() {
+      muneco = null;
+      var el = document.querySelector('.festijo-nieve-muneco');
+      if (!el) return;
+      var r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) return; // display:none -> rect 0
+      muneco = { cx: r.left + r.width / 2, w: r.width };
+    }
+    function medir() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      medirMuneco();
+    }
+
+    /* Manto acumulado bajo el muñeco: nivel crece con cada copo que cae
+       en su zona hasta el tope (cantidad X bonita) y ahí se queda. */
+    var manto = { nivel: 0, tope: 90 };
+    function mantoMedidas() {
+      var base = muneco ? muneco.w : 66;
+      var f = Math.min(1, manto.nivel / manto.tope);
+      return { ancho: base * (1.15 + 0.85 * f), alto: 6 + 20 * f };
+    }
+    function enZonaManto(x) {
+      if (!muneco) return false;
+      var m = mantoMedidas();
+      return x >= muneco.cx - m.ancho / 2 && x <= muneco.cx + m.ancho / 2;
+    }
+    function superficieManto(x) {
+      var m = mantoMedidas();
+      var t = (x - (muneco.cx - m.ancho / 2)) / m.ancho; // 0..1
+      var loma = Math.sin(Math.PI * Math.max(0, Math.min(1, t)));
+      return H - m.alto * loma;
+    }
+    function sueloEn(x) {
+      if (enZonaManto(x)) return superficieManto(x);
+      return H - 1; // el suelo es el borde inferior del viewport
+    }
+
+    /* Color del copo según la piel: blanco en oscuro, pizarra en claro
+       (sobre el crema el blanco puro no se veía). */
+    function rgbCopo() {
+      return document.documentElement.getAttribute('data-theme') === 'dark'
+        ? '255,255,255' : '148,163,184';
+    }
+
+    var copos = [];
+    var objetivo = 0;
+    function crearCopo(desdeArriba) {
+      var r = 1.1 + Math.random() * 2.3;              // radio 1.1..3.4 px
+      return {
+        x: Math.random() * W,
+        y: desdeArriba ? -8 - Math.random() * 30 : Math.random() * H,
+        r: r,
+        vy: 26 + r * 22 + Math.random() * 18,         // los grandes caen antes
+        va: 14 + Math.random() * 30,                  // amplitud del vaivén
+        vf: 0.4 + Math.random() * 0.9,                // frecuencia del vaivén
+        fase: Math.random() * Math.PI * 2,
+        op: 0.55 + Math.random() * 0.45,
+        estado: 'cae',
+        tMelt: 0,
+        durMelt: 0.55 + Math.random() * 0.75
+      };
+    }
+    function poblar() {
+      objetivo = Math.max(34, Math.min(96, Math.round(W * H / 24000)));
+      while (copos.length < objetivo) copos.push(crearCopo(false));
+      if (copos.length > objetivo) copos.length = objetivo;
+    }
+
+    /* Salpicadura del choque: anillo breve en el punto de impacto. */
+    var salpicas = [];
+
+    var ultimo = 0, corriendo = true, tinta = rgbCopo();
+    function frame(ts) {
+      if (!corriendo) return;
+      if (!ultimo) ultimo = ts;
+      var dt = Math.min(0.05, (ts - ultimo) / 1000);
+      ultimo = ts;
+      tinta = rgbCopo();
+      ctx.clearRect(0, 0, W, H);
+
+      /* Manto bajo el muñeco: loma suave, blanca arriba y azulada abajo. */
+      if (muneco) {
+        var m = mantoMedidas();
+        var x0 = muneco.cx - m.ancho / 2, x1 = muneco.cx + m.ancho / 2;
+        ctx.beginPath();
+        ctx.moveTo(x0, H);
+        ctx.quadraticCurveTo(muneco.cx - m.ancho * 0.28, H - m.alto * 1.25, muneco.cx, H - m.alto);
+        ctx.quadraticCurveTo(muneco.cx + m.ancho * 0.28, H - m.alto * 1.25, x1, H);
+        ctx.closePath();
+        var gr = ctx.createLinearGradient(0, H - m.alto * 1.3, 0, H);
+        gr.addColorStop(0, 'rgba(255,255,255,0.98)');
+        gr.addColorStop(1, 'rgba(203,225,241,0.92)');
+        ctx.fillStyle = gr;
+        ctx.fill();
+      }
+
+      for (var i = 0; i < copos.length; i++) {
+        var c = copos[i];
+        if (c.estado === 'cae') {
+          c.fase += c.vf * dt * 2;
+          c.x += Math.sin(c.fase) * c.va * dt;
+          c.y += c.vy * dt;
+          if (c.x < -12) c.x = W + 10; else if (c.x > W + 12) c.x = -10;
+          var suelo = sueloEn(c.x);
+          if (c.y >= suelo - c.r) {
+            // CHOQUE: aterriza, salpica y empieza a derretirse
+            salpicas.push({ x: c.x, y: suelo, t: 0, dur: 0.28, r: c.r });
+            if (enZonaManto(c.x) && manto.nivel < manto.tope) {
+              manto.nivel += c.r * 0.9; // cada copo engorda el manto
+            }
+            c.estado = 'derrite';
+            c.tMelt = 0;
+            c.y = suelo - c.r * 0.4;
+          }
+          ctx.globalAlpha = c.op * 0.35;
+          ctx.fillStyle = 'rgba(' + tinta + ',1)';
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.r * 1.9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = c.op;
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        } else {
+          // DERRITIR: se achata contra el suelo y se apaga
+          c.tMelt += dt;
+          var k = Math.min(1, c.tMelt / c.durMelt);
+          var achat = 1 - 0.85 * k;
+          ctx.globalAlpha = c.op * (1 - k);
+          ctx.fillStyle = 'rgba(' + tinta + ',1)';
+          ctx.beginPath();
+          ctx.ellipse(c.x, c.y + c.r * (1 - achat), c.r * (1 + 0.9 * k), Math.max(0.2, c.r * achat), 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          if (k >= 1) copos[i] = crearCopo(true); // renace arriba
+        }
+      }
+
+      for (var sp = salpicas.length - 1; sp >= 0; sp--) {
+        var anillo = salpicas[sp];
+        anillo.t += dt;
+        var ks = anillo.t / anillo.dur;
+        if (ks >= 1) { salpicas.splice(sp, 1); continue; }
+        ctx.globalAlpha = 0.5 * (1 - ks);
+        ctx.strokeStyle = 'rgba(' + tinta + ',1)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(anillo.x, anillo.y, anillo.r * (1 + 2.4 * ks), anillo.r * 0.45 * (1 + ks), 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    medir();
+    poblar();
+    window.addEventListener('resize', function () { medir(); poblar(); });
+    // El muñeco aparece y desaparece con el splash: al cambiar las clases
+    // de la puerta se remide y el manto sale o se guarda solo.
+    try {
+      if (window.MutationObserver) {
+        var obs = new MutationObserver(medirMuneco);
+        obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+        if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      }
+    } catch (e) { }
+    // La pestaña oculta no gasta batería: pausa y retoma limpio.
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { corriendo = false; }
+      else if (!corriendo) { corriendo = true; ultimo = 0; requestAnimationFrame(frame); }
+    });
+    requestAnimationFrame(frame);
+  }
 
   function ponerFestejo() {
     // 30-nov-2026 (2º): BOLAS DE VUELTA. El jefe pidió que regresen ANCLADAS
@@ -281,6 +487,8 @@
     decor.setAttribute('aria-hidden', 'true');
     decor.innerHTML = html;
     document.body.appendChild(decor);
+    // La nieve realista en canvas arranca con la decoración de Navidad.
+    if (ambiente === 'navidad') arrancarNieveCanvas();
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', ponerFestejo);

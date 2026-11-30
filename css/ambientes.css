@@ -812,6 +812,12 @@ html.modo-salud .escudo-insignia{ color:#0B6B44; }
 .festijo-copo:nth-child(5){ left:70%; animation-duration:6s; font-size:16px; }
 .festijo-copo:nth-child(6){ left:85%; animation-duration:9s; font-size:18px; opacity:0.6; }
 .festijo-copo:nth-child(7){ left:95%; animation-duration:5s; font-size:12px; }
+/* 30-nov-2026 (5º): COPO ATASCADO ARREGLADO. Son 9 copos pero la serie
+   nth-child solo llegaba al 7: el 8 y el 9 quedaban sin left y con
+   animation-duration:0s, congelados en la esquina superior izquierda
+   (el copo "atascado" de la captura). Ahora los 9 caen. */
+.festijo-copo:nth-child(8){ left:3%; animation-duration:8.5s; font-size:15px; opacity:0.6; }
+.festijo-copo:nth-child(9){ left:48%; animation-duration:6.5s; font-size:13px; }
 
 /* Cada bola va CLAVADA a la línea verde del header con superglú:
    position:fixed en el viewport, jamás se mueve al scrollear ni con el
@@ -838,6 +844,13 @@ html.modo-salud .escudo-insignia{ color:#0B6B44; }
    a la página. */
 html.manolito-idioma-pendiente .festijo-bola,
 body.manolito-splash-activo .festijo-bola{ display:none !important; }
+/* 30-nov-2026 (5º): en el splash SOLO NIEVE. El muñeco de nieve y el
+   regalo tampoco se pintan durante la intro ni en la puerta de idiomas;
+   vuelven solos al entrar a la página, igual que las bolas. */
+html.manolito-idioma-pendiente .festijo-nieve-muneco,
+body.manolito-splash-activo .festijo-nieve-muneco,
+html.manolito-idioma-pendiente .festijo-regalo,
+body.manolito-splash-activo .festijo-regalo{ display:none !important; }
 .festijo-bola-aro{ margin-bottom:0; }
 
 /* 8 bolas repartidas de extremo a extremo sobre esa línea, pequeñas

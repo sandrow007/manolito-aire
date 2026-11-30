@@ -49,7 +49,8 @@
         /* 17 · capas: entorno */       { title: "Entorno y clima", desc: "Árboles suma su sombra al mapa. Nubes enseña las de verdad. Calidad del aire pinta cómo respira tu zona en España y Microclima estima cuánto cambia el calor de un sitio a otro." },
         /* 18 · capas: mapa base */     { title: "Mapa base", desc: "Cambia entre mapa claro, IGN u oscuro. Edificios 3D levanta la ciudad y Catastro 3D añade los datos oficiales del Catastro." },
         /* 19 · capas: rutas */         { title: "Rutas y movilidad", desc: "Ruta dibuja tu camino. Aquí también planificas un viaje, buscas aparcamiento y enciendes fuentes de agua, carriles bici y transporte público con sus paradas y horarios." },
-        /* 20 · huecos OSM */         { title: "Huecos OSM", desc: "Este botón abre la herramienta que localiza los huecos de OpenStreetMap en tu zona. Así sabes qué calles o árboles faltan por mapear y puedes completarlos tú." }
+        /* 20 · huecos OSM */         { title: "Huecos OSM", desc: "Este botón abre la herramienta que localiza los huecos de OpenStreetMap en tu zona. Así sabes qué calles o árboles faltan por mapear y puedes completarlos tú." },
+        /* 21 · clima 2050 */          { title: "Clima 2050", desc: "Un vistazo al calor que viene. Pinta las zonas de Sevilla y alrededores según el riesgo de calor que se estima para 2050, con los días de más de 40 grados que espera cada una. Toca una zona para ver su ficha." }
       ]
     },
     ca: {
@@ -77,7 +78,8 @@
         /* 16 · capes: ombres i sol */ { title: "Ombres i sol", desc: "Ombres dibuixa l'ombra de cada edifici a l'hora que vulguis. Posició del sol et mostra on és al cel. I amb Irradiació solar toques un punt i veus quant sol rep a l'any." },
         /* 17 · capes: entorn */       { title: "Entorn i clima", desc: "Arbres suma la seva ombra al mapa. Núvols ensenya els de veritat. Qualitat de l'aire pinta com respira la teva zona a Espanya i Microclima estima quant canvia la calor d'un lloc a un altre." },
         /* 18 · capes: mapa base */    { title: "Mapa base", desc: "Canvia entre mapa clar, IGN o fosc. Edificis 3D aixeca la ciutat i Cadastre 3D afegeix les dades oficials del Cadastre." },
-        /* 19 · capes: rutes */        { title: "Rutes i mobilitat", desc: "Ruta dibuixa el teu camí. Aquí també planifiques un viatge, cerques aparcament i enceses fonts d'aigua, carrils bici i transport públic amb les seves parades i horaris." }
+        /* 19 · capes: rutes */        { title: "Rutes i mobilitat", desc: "Ruta dibuixa el teu camí. Aquí també planifiques un viatge, cerques aparcament i enceses fonts d'aigua, carrils bici i transport públic amb les seves parades i horaris." },
+        /* 21 · clima 2050 */           { title: "Clima 2050", desc: "Un cop d'ull a la calor que ve. Pinta les zones de Sevilla i voltants segons el risc de calor que s'estima per al 2050, amb els dies de més de 40 graus que espera cadascuna. Toca una zona per veure'n la fitxa." }
       ]
     },
     eu: {
@@ -105,7 +107,8 @@
         /* 16 · geruzak: itzalak eta eguzkia */ { title: "Itzalak eta eguzkia", desc: "Itzalak eraikin bakoitzaren itzala marrazten du nahi duzun orduan. Eguzkiaren posizioak zeruan non dagoen erakusten dizu. Eta Eguzki-irradiazioarekin puntu bat ukitu eta urtean zenbat eguzki jasotzen duen ikusiko duzu." },
         /* 17 · geruzak: ingurunea */           { title: "Ingurunea eta klima", desc: "Zuhaitzek beren itzala gehitzen diote mapari. Hodeiek benetakoak erakusten dituzte. Airearen kalitateak zure inguruak Espainian nola arnasten duen margotzen du eta Mikroklimak leku batetik bestera beroa zenbat aldatzen den kalkulatzen du." },
         /* 18 · geruzak: oinarrizko mapa */     { title: "Oinarrizko mapa", desc: "Aldatu mapa argia, IGN edo iluna artean. 3D eraikinek hiria altxatzen dute eta 3D katastroak Katastroaren datu ofizialak gehitzen ditu." },
-        /* 19 · geruzak: ibilbideak */          { title: "Ibilbideak eta mugikortasuna", desc: "Ibilbideak zure bidea marrazten du. Hemen bidaia bat planifikatu, aparkalekua bilatu eta ur-iturriak, bizikleta-bideak eta garraio publikoa piztu ditzakezu, geltokiekin eta ordutegiekin." }
+        /* 19 · geruzak: ibilbideak */          { title: "Ibilbideak eta mugikortasuna", desc: "Ibilbideak zure bidea marrazten du. Hemen bidaia bat planifikatu, aparkalekua bilatu eta ur-iturriak, bizikleta-bideak eta garraio publikoa piztu ditzakezu, geltokiekin eta ordutegiekin." },
+        /* 21 · klima 2050 */                     { title: "Klima 2050", desc: "Datorkien beroari begirada. Sevillako eta inguruko eremuak margotzen ditu 2050erako kalkulatutako bero-arriskuaren arabera, eta eremu bakoitzak 40 gradu baino gehiagoko egunak zenbat espero dituen erakusten du. Ukitu eremu bat eta bere ficha ikusiko duzu." }
       ]
     },
     gl: {
@@ -133,7 +136,8 @@
         /* 16 · capas: sombras e sol */ { title: "Sombras e sol", desc: "Sombras debuxa a sombra de cada edificio á hora que queiras. Posición do sol móstrache onde está no ceo. E con Irradiación solar tocas un punto e ves canto sol recibe ao ano." },
         /* 17 · capas: contorno */      { title: "Contorno e clima", desc: "Árbores suma a súa sombra ao mapa. Nubes ensina as de verdade. Calidade do aire pinta como respira a túa zona en España e Microclima estima canto cambia a calor duns sitios a outros." },
         /* 18 · capas: mapa base */     { title: "Mapa base", desc: "Cambia entre mapa claro, IGN ou escuro. Edificios 3D levanta a cidade e Catastro 3D engade os datos oficiais do Catastro." },
-        /* 19 · capas: rutas */         { title: "Rutas e mobilidade", desc: "Ruta debuxa o teu camiño. Aquí tamén planificas unha viaxe, buscas aparcadoiro e acendes fontes de auga, carrís bici e transporte público coas súas paradas e horarios." }
+        /* 19 · capas: rutas */         { title: "Rutas e mobilidade", desc: "Ruta debuxa o teu camiño. Aquí tamén planificas unha viaxe, buscas aparcadoiro e acendes fontes de auga, carrís bici e transporte público coas súas paradas e horarios." },
+        /* 21 · clima 2050 */             { title: "Clima 2050", desc: "Unha ollada ao calor que ven. Pinta as zonas de Sevilla e arredores segundo o risco de calor que se estima para 2050, cos días de máis de 40 graos que espera cada unha. Toca unha zona para ver a súa ficha." }
       ]
     },
     en: {
@@ -161,7 +165,8 @@
         /* 16 · layers: shadows and sun */ { title: "Shadows and sun", desc: "Shadows draws the shadow of every building at the hour you pick. Sun position shows where it sits in the sky. And with Solar irradiation you tap a spot and see how much sun it gets over the year." },
         /* 17 · layers: surroundings */    { title: "Surroundings and climate", desc: "Trees adds their shade to the map. Clouds shows the real ones. Air quality paints how your area breathes in Spain and Microclimate estimates how much the heat changes from one spot to the next." },
         /* 18 · layers: base map */        { title: "Base map", desc: "Switch between the light, IGN or dark map. 3D buildings raises the city and 3D cadastre adds the official cadastre data." },
-        /* 19 · layers: routes */          { title: "Routes and mobility", desc: "Route draws your way. Here you also plan a trip, look for parking and switch on drinking fountains, bike lanes and public transport with their stops and timetables." }
+        /* 19 · layers: routes */          { title: "Routes and mobility", desc: "Route draws your way. Here you also plan a trip, look for parking and switch on drinking fountains, bike lanes and public transport with their stops and timetables." },
+        /* 21 · climate 2050 */             { title: "Climate 2050", desc: "A peek at the heat to come. It paints the areas of Seville and its surroundings by the heat risk expected for 2050, with the days over 40 degrees each one is heading for. Tap an area to see its card." }
       ]
     },
     ka: {
@@ -189,7 +194,8 @@
         /* 16 · შრეები: ჩრდილები და მზე */ { title: "ჩრდილები და მზე", desc: "ჩრდილები ხაზავს ყოველი შენობის ჩრდილს შენთვის სასურველ საათზე. მზის პოზიცია გიჩვენებს, სად არის მზე ცაზე. მზის რადიაციით კი ნებისმიერ წერტილს შეეხები და ნახავ, წელიწადში რამდენ მზეს იღებს." },
         /* 17 · შრეები: გარემო */          { title: "გარემო და კლიმა", desc: "ხეები რუკას თავის ჩრდილს უმატებს. ღრუბლები ნამდვილ ღრუბლებს აჩვენებს. ჰაერის ხარისხი ესპანეთში შენი ადგილის ჰაერს ხატავს, მიკროკლიმა კი აფასებს, რამდენად იცვლება სიცხე ერთი ადგილიდან მეორემდე." },
         /* 18 · შრეები: საბაზისო რუკა */   { title: "საბაზისო რუკა", desc: "გადართე ღია, IGN ან მუქი რუკა. 3D შენობები ქალაქს ამაღლებს, 3D კადასტრი კი კადასტრის ოფიციალურ მონაცემებს ამატებს." },
-        /* 19 · შრეები: მარშრუტები */      { title: "მარშრუტები და მობილობა", desc: "მარშრუტი შენს გზას ხაზავს. აქვე გეგმავ მოგზაურობას, ეძებ პარკინგს და რთავ სასმელი წყლის შადრევნებს, ველობილიკებს და საზოგადოებრივ ტრანსპორტს გაჩერებებითა და განრიგით." }
+        /* 19 · შრეები: მარშრუტები */      { title: "მარშრუტები და მობილობა", desc: "მარშრუტი შენს გზას ხაზავს. აქვე გეგმავ მოგზაურობას, ეძებ პარკინგს და რთავ სასმელი წყლის შადრევნებს, ველობილიკებს და საზოგადოებრივ ტრანსპორტს გაჩერებებითა და განრიგით." },
+        /* 21 · კლიმა 2050 */               { title: "კლიმა 2050", desc: "მომავალი სიცხის ანჩტივი. ფორწავს სევილიისა და მისი შემოგარენის ზონებს 2050 წლისთვის მოსალოდნელი სითბოს რისკის მიხედვით, თითოეულისთვის მოსალოდნელი 40 გრადუსზე მეტი დღეებით. შეეხე ზონას და ნახე მისი ბარათი." }
       ]
     },
     ar: {
@@ -217,7 +223,8 @@
         /* 16 · الطبقات: الظلال والشمس */ { title: "الظلال والشمس", desc: "الظلال ترسم ظل كل مبنى في الساعة التي تختارها. موضع الشمس يريك أين تقف في السماء. ومع الإشعاع الشمسي تلمس أي نقطة وترى كم شمسًا تتلقى على مدار السنة." },
         /* 17 · الطبقات: البيئة */        { title: "البيئة والمناخ", desc: "الأشجار تضيف ظلها إلى الخريطة. السحب تعرض السحب الحقيقية. جودة الهواء ترسم كيف يتنفس مكانك في إسبانيا، والمناخ المحلي يقدّر كم تتغير الحرارة من مكان إلى آخر." },
         /* 18 · الطبقات: الخريطة الأساسية */ { title: "الخريطة الأساسية", desc: "بدّل بين الخريطة الفاتحة وIGN والداكنة. المباني ثلاثية الأبعاد ترفع المدينة، والسجل العقاري ثلاثي الأبعاد يضيف بيانات السجل الرسمية." },
-        /* 19 · الطبقات: المسارات */      { title: "المسارات والتنقل", desc: "المسار يرسم طريقك. وهنا أيضًا تخطط رحلة وتبحث عن موقف سيارات وتشغّل نوافير الشرب ومسارات الدراجات والنقل العام مع محطاته ومواعيده." }
+        /* 19 · الطبقات: المسارات */      { title: "المسارات والتنقل", desc: "المسار يرسم طريقك. وهنا أيضًا تخطط رحلة وتبحث عن موقف سيارات وتشغّل نوافير الشرب ومسارات الدراجات والنقل العام مع محطاته ومواعيده." },
+        /* 21 · المناخ 2050 */             { title: "المناخ 2050", desc: "نظرة على الحر القادم. ترسم مناطق إشبيلية وما حولها بحسب خطر الحر المتوقع لعام 2050، مع عدد أيام الأربعين درجة المنتظرة لكل منطقة. المس أي منطقة لتشاهد بطاقتها." }
       ]
     }
   };
@@ -272,6 +279,9 @@
     { sel: "#rsMonteArboles", i: 10, side: "left", align: "center", capas: true },
     { seccion: 0, i: 16, side: "left", align: "center", capas: true },
     { seccion: 1, i: 17, side: "left", align: "center", capas: true },
+    // Clima 2050 tiene su fila propia dentro de Entorno y clima: se
+    // explica aparte, señalando la casilla de verdad.
+    { sel: ".rs-ico-clima2050", i: 21, side: "left", align: "center", capas: true },
     { seccion: 2, i: 18, side: "left", align: "center", capas: true },
     { seccion: 3, i: 19, side: "left", align: "center", capas: true },
     { sel: ".rs-planetario", i: 6, side: "top", align: "center" },

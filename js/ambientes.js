@@ -246,11 +246,11 @@
       // Monstruito asomando abajo a la derecha
       '<svg class="festijo-fig festijo-monstruo" viewBox="0 0 56 52" width="66" height="62" aria-hidden="true"><path d="M12 22 L7 8 L19 17 Z M44 22 L49 8 L37 17 Z" fill="#16a34a"/><path d="M6 52 Q4 20 28 20 Q52 20 50 52 Z" fill="#16a34a"/><circle cx="20" cy="34" r="6.5" fill="#f8fafc"/><circle cx="36" cy="34" r="6.5" fill="#f8fafc"/><circle cx="21.5" cy="35" r="3" fill="#14532d"/><circle cx="34.5" cy="35" r="3" fill="#14532d"/><path d="M22 44 L34 44 L28 49 Z" fill="#f8fafc"/></svg>',
     navidad:
-      // 30-nov-2026 (6º): la nieve deja de ser texto con fade CSS (los
-      // copos se desvanecían a mitad de pantalla y jamás llegaban al mapa)
-      // y pasa a la SIMULACIÓN EN CANVAS de arrancarNieveCanvas(): caen
-      // hasta el suelo, chocan, se derriten y se acumulan bajo el muñeco.
-      // Aquí ya no se pinta ningún copo de texto.
+      // Nieve cayendo: 9 copos individuales '❅' (LOS DE SIEMPRE, vuelta a
+      // petición del jefe 30-nov-2026: fuera la simulación en canvas).
+      '<div class="festijo-nieve" aria-hidden="true">' +
+        '<div class="festijo-copo"></div>'.repeat(9) +
+      '</div>' +
       // 30-nov-2026: las 12 bolas (8 oficiales + 4 premium) viven ahora en
       // la variable BOLAS_HTML de arriba; se pintan o no según BOLAS_ACTIVA
       // (véase ponerFestejo). Aquí ya no se escriben.
@@ -487,8 +487,9 @@
     decor.setAttribute('aria-hidden', 'true');
     decor.innerHTML = html;
     document.body.appendChild(decor);
-    // La nieve realista en canvas arranca con la decoración de Navidad.
-    if (ambiente === 'navidad') arrancarNieveCanvas();
+    // 30-nov-2026: la nieve vuelve a ser la de texto CSS (los copos de
+    // siempre); la simulación en canvas queda apagada.
+    // if (ambiente === 'navidad') arrancarNieveCanvas();
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', ponerFestejo);

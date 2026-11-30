@@ -516,6 +516,31 @@
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(clavarLineaFestejos).catch(function () { });
     }
+    // 30-nov-2026 (5º): SUPERGLÚ DE VERDAD. La cabecera es STATIC a
+    // propósito (style.css: "la barra superior ya no persigue el scroll"),
+    // así que medir la línea una sola vez dejaba las bolas flotando
+    // huérfanas en el viewport cuando el header subía (la segunda captura).
+    // Ahora la línea se remide en CADA scroll (con rAF, gratis): las bolas
+    // van clavadas al borde inferior real de la cabecera — si ella sube,
+    // ellas suben con ella y jamás se despegan de la línea. Sirve igual
+    // para una cabecera sticky (el rect sería constante).
+    var scrollPendiente = false;
+    window.addEventListener('scroll', function () {
+      if (scrollPendiente) return;
+      scrollPendiente = true;
+      requestAnimationFrame(function () {
+        scrollPendiente = false;
+        clavarLineaFestejos();
+      });
+    }, { passive: true });
+    // Y si la cabecera cambia de altura (botones apilados, la barra del
+    // 31-dic, cambio de fuente...), la línea se corrige sola al instante.
+    try {
+      if (window.ResizeObserver) {
+        var cabObs = document.querySelector('header.topbar');
+        if (cabObs) new ResizeObserver(clavarLineaFestejos).observe(cabObs);
+      }
+    } catch (e) { }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancarLinea);
   else arrancarLinea();

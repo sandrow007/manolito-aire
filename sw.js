@@ -540,7 +540,12 @@
 // del SW con TODO lo nuevo de golpe: bolas navideñas reorganizadas (24, sin
 // duplicados, balanceo suave, se ocultan con el tutorial abierto) y el paso
 // nuevo del tutorial de Clima 2050 (js/tutorial.js).
-const VERSION = '2026-11-30-q-bolas-tutorial-fusion'; // fusión: bolas + tutorial Clima 2050 (purga de caché SW)
+// 2026-11-30-r: las 24 bolas se ordenan en REJILLA PAREJA de extremo a
+// extremo con balanceo elegante de péndulo, y la nieve pasa a canvas
+// realista: los copos cruzan el mapa y el chat hasta el suelo, chocan, se
+// derriten y se ACUMULAN en un manto bajo el muñeco (js/ambientes.js,
+// css/ambientes.css; subir VERSION purga las cachés, ambos son cache-first).
+const VERSION = '2026-11-30-r-bolas-nieve-realista'; // rejilla de bolas + nieve canvas con choque, derretido y manto bajo el muñeco
 // 2026-11-19-h: ÁRBOLES EZ COMPLETOS Y BIEN DIBUJADOS.
 // (1) Mapa lleno: tope por vista 30 -> 200 y fuera el filtro de separación
 //     entre copas (solo se descartan nodos a <1,2 m, o sea duplicados).

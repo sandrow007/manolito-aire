@@ -14,7 +14,7 @@
    - 23-24 jun .... San Juan (hogueras)
    - resto de junio . Orgullo
    - 31 oct ........ Halloween (con decoración festiva, solo la noche del 31)
-   - 10 dic-15 ene  Navidad (con decoración festiva; el 31 dic anuncia el
+   - 30 nov-15 ene  Navidad (con decoración festiva; el 31 dic anuncia el
      cambio de año; el 1 ene manda el ambiente anonuevo y del 2 al 15 ene
      vuelve la piel de Navidad hasta despedirse)
    ============================================================ */
@@ -111,11 +111,12 @@
     // Halloween (nov-2026): solo la noche del 31; el decorado desaparece
     // el 1 de noviembre, en cuanto termina la temporada.
     if (mes === 10 && dia >= 31) return 'halloween';
-    // Navidad: del 10 de diciembre al 15 de enero (Año Nuevo georgiano viejo,
+    // Navidad: desde el 30 de noviembre (adelantada a petición expresa,
+    // 30-nov-2026) hasta el 15 de enero (Año Nuevo georgiano viejo,
     // que se celebra el 13-14 de enero). El 1 de enero lo gobierna el
     // ambiente 'anonuevo' de más arriba; del 2 al 15 enero vuelve Navidad
     // para despedirse.
-    if (mes === 12 && dia >= 10) return 'navidad';
+    if (mes === 12 || (mes === 11 && dia >= 30)) return 'navidad';
     if (mes === 1 && dia >= 2 && dia <= 15) return 'navidad';
     return '';
   }

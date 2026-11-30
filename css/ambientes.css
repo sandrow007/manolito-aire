@@ -827,18 +827,30 @@ html.modo-salud .escudo-insignia{ color:#0B6B44; }
    siendo relativo al viewport.) */
 .festijo-bola{
   position:fixed !important; top:var(--festijo-linea, 42px) !important; left:0; z-index:9999;
-  /* CLAVADAS: ni animación, ni transición, ni scroll: el punto de anclaje
-     no cambia nunca. --festijo-linea la mide JS con la altura real del
-     .topbar (sticky top:0, así que su borde inferior es coordenada de
-     viewport y coincide siempre). */
-  animation:none !important; transition:none !important; will-change:auto;
+  /* Anclaje fijo al header; balanceo mínimo alrededor del punto superior.
+     No altera left/top ni la posición de las bolas. */
+  animation:festijo-bola-balanceo 4.5s ease-in-out infinite alternate;
+  transform-origin:top center; will-change:transform;
   pointer-events:none; /* deja pasar el clic al mapa de debajo */
-  /* Colgar DE la línea, no encima de ella: solo se centra horizontalmente
-     (-50%), el hilo nace en la línea y la bola cuelga hacia abajo. */
-  transform:translate(-50%, 0) !important;
+  /* Centrado horizontalmente: el hilo nace en la línea y la bola cuelga. */
+  transform:translate(-50%, 0);
   display:flex; flex-direction:column; align-items:center;
   --aro:26px; --hilo:12px;
 }
+@keyframes festijo-bola-balanceo{
+  from{ transform:translate(-50%, 0) rotate(-1.2deg); }
+  to{ transform:translate(-50%, 0) rotate(1.2deg); }
+}
+/* Desfase suave para que no se balanceen todas al mismo tiempo. */
+.festijo-b1,.festijo-bola.festijo-b5,.festijo-bola.festijo-b9,.festijo-bola.festijo-b13,.festijo-bola.festijo-b17,.festijo-bola.festijo-b21{ animation-delay:-1.2s; }
+.festijo-b2,.festijo-bola.festijo-b6,.festijo-bola.festijo-b10,.festijo-bola.festijo-b14,.festijo-bola.festijo-b18,.festijo-bola.festijo-b22{ animation-delay:-3.1s; }
+.festijo-b3,.festijo-bola.festijo-b7,.festijo-bola.festijo-b11,.festijo-bola.festijo-b15,.festijo-bola.festijo-b19,.festijo-bola.festijo-b23{ animation-delay:-4.4s; }
+.festijo-b4,.festijo-bola.festijo-b8,.festijo-bola.festijo-b12,.festijo-bola.festijo-b16,.festijo-bola.festijo-b20,.festijo-bola.festijo-b24{ animation-delay:-2s; }
+
+/* Con el tutorial abierto (driver.js activo), las bolas se apartan:
+   se desvanecen y vuelven solas al cerrar el paseo. */
+body.driver-active .festijo-bola{ opacity:0; }
+.festijo-bola{ transition:opacity .3s ease; }
 /* 30-nov-2026 (3º): en el SPLASH solo nieva. Mientras la puerta de idiomas
    o el intro están en pantalla, las bolas NO se pintan; aparecen al entrar
    a la página. */
@@ -912,6 +924,20 @@ body.manolito-splash-activo .festijo-regalo{ display:none !important; }
 .festijo-b10{ left:27%; }
 .festijo-b11{ left:73%; }
 .festijo-b12{ left:97%; }
+/* Bolas añadidas solo en las marcas verdes de la captura. */
+.festijo-b13{ left:10%; }
+.festijo-b14{ left:19.4%; }
+.festijo-b15{ left:36.6%; }
+.festijo-b16{ left:42.5%; }
+.festijo-b17{ left:44.8%; }
+.festijo-b18{ left:51.2%; }
+.festijo-b19{ left:55.4%; }
+.festijo-b20{ left:58.2%; }
+.festijo-b21{ left:62.2%; }
+.festijo-b22{ left:65%; }
+.festijo-b23{ left:80.7%; }
+.festijo-b24{ left:90%; }
+/* Los cinco añadidos cubren únicamente las marcas verdes de la captura. */
 .fila-9, .fila-10, .fila-11, .fila-12{
   background:radial-gradient(circle at 30% 25%, rgba(140,40,40,0.95), rgba(20,5,5,0.98)) !important;
   border:2px solid #D4AF37 !important;
@@ -948,6 +974,25 @@ body.manolito-splash-activo .festijo-regalo{ display:none !important; }
 .fila-6{ background:radial-gradient(circle at 30% 30%, #800020, #3d000f); }
 .fila-7{ background:radial-gradient(circle at 30% 30%, #228b22, #0b3b0b); }
 .fila-8{ background:radial-gradient(circle at 30% 30%, #cd7f32, #6b3e11); }
+/* Repite la paleta existente para las bolas añadidas, sin cambiar el brillo. */
+.fila-13{ background:radial-gradient(circle at 30% 30%, #cc0000, #660000); }
+.fila-14{ background:radial-gradient(circle at 30% 30%, #1e5631, #0a2a12); }
+.fila-15{ background:radial-gradient(circle at 30% 30%, #d4af37, #8b6914); }
+.fila-16{ background:radial-gradient(circle at 30% 30%, #e0e0e0, #888); }
+.fila-17{ background:radial-gradient(circle at 30% 30%, #191970, #000033); }
+.fila-18{ background:radial-gradient(circle at 30% 30%, #800020, #3d000f); }
+.fila-19{ background:radial-gradient(circle at 30% 30%, #228b22, #0b3b0b); }
+.fila-20{ background:radial-gradient(circle at 30% 30%, #cd7f32, #6b3e11); }
+.fila-21{ background:radial-gradient(circle at 30% 30%, #cc0000, #660000); }
+.fila-22{ background:radial-gradient(circle at 30% 30%, #1e5631, #0a2a12); }
+.fila-23{ background:radial-gradient(circle at 30% 30%, #d4af37, #8b6914); }
+.fila-24{ background:radial-gradient(circle at 30% 30%, #e0e0e0, #888); }
+/* Se reutilizan los gradientes oficiales para los cinco huecos añadidos. */
+.fila-25{ background:radial-gradient(circle at 30% 30%, #cc0000, #660000); }
+.fila-26{ background:radial-gradient(circle at 30% 30%, #1e5631, #0a2a12); }
+.fila-27{ background:radial-gradient(circle at 30% 30%, #d4af37, #8b6914); }
+.fila-28{ background:radial-gradient(circle at 30% 30%, #e0e0e0, #888); }
+.fila-29{ background:radial-gradient(circle at 30% 30%, #191970, #000033); }
 /* El dibujo del logo ocupa el 70% del aro, igual que la maqueta */
 .festijo-bola-aro .svg-logo-shape{
   width:70%; height:70%;
@@ -971,6 +1016,12 @@ body.manolito-splash-activo .festijo-regalo{ display:none !important; }
   .festijo-b7{ left:85%; } .festijo-b8{ left:94%; }
   .festijo-b9 { left:42%; } .festijo-b10{ left:48%; }
   .festijo-b11{ left:54%; } .festijo-b12{ left:58%; }
+  .festijo-b13{ left:10%; } .festijo-b14{ left:19.4%; }
+  .festijo-b15{ left:36.6%; } .festijo-b16{ left:42.5%; }
+  .festijo-b17{ left:44.8%; } .festijo-b18{ left:51.2%; }
+  .festijo-b19{ left:55.4%; } .festijo-b20{ left:58.2%; }
+  .festijo-b21{ left:62.2%; } .festijo-b22{ left:65%; }
+  .festijo-b23{ left:80.7%; } .festijo-b24{ left:90%; }
 }
 
 .festijo-gorropapa{ top:6px; right:8px; }

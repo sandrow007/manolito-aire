@@ -199,7 +199,22 @@
     bolaHTML('6','row-6','45 95 110 110','<circle class="svg-circle" cx="100" cy="150" r="45"/>') +
     bolaHTML('7','row-7','65 110 70 70','<path class="svg-infinity" d="M 100,146 C 75,121 75,171 100,146 C 125,121 125,171 100,146 Z"/>') +
     bolaHTML('8','row-8','50 140 100 50','<path class="svg-waves" d="M 60,165 Q 80,155 100,165 T 140,165"/><path class="svg-waves" d="M 65,175 Q 82.5,167 100,175 T 135,175"/>') +
-    // 4 bolas premium adicionales (aro dorado, fondo granate, glow).
+    // Segunda vuelta oficial: se alternan los cuatro adornos, conservando su clase y posición.
+    bolaHTML('13','row-13','45 95 110 110','<circle class="svg-circle" cx="100" cy="150" r="45"/>') +
+    bolaHTML('14','row-14','65 110 70 70','<path class="svg-infinity" d="M 100,146 C 75,121 75,171 100,146 C 125,121 125,171 100,146 Z"/>') +
+    bolaHTML('15','row-15','50 140 100 50','<path class="svg-waves" d="M 60,165 Q 80,155 100,165 T 140,165"/><path class="svg-waves" d="M 65,175 Q 82.5,167 100,175 T 135,175"/>') +
+    bolaHTML('16','row-16','30 30 140 260','<path class="svg-shield" d="M 100,30 C 30,110 30,210 100,290 C 170,210 170,110 100,30 Z"/>') +
+    bolaHTML('17','row-17','65 110 70 70','<path class="svg-infinity" d="M 100,146 C 75,121 75,171 100,146 C 125,121 125,171 100,146 Z"/>') +
+    bolaHTML('18','row-18','50 140 100 50','<path class="svg-waves" d="M 60,165 Q 80,155 100,165 T 140,165"/><path class="svg-waves" d="M 65,175 Q 82.5,167 100,175 T 135,175"/>') +
+    bolaHTML('19','row-19','30 30 140 260','<path class="svg-shield" d="M 100,30 C 30,110 30,210 100,290 C 170,210 170,110 100,30 Z"/>') +
+    bolaHTML('20','row-20','45 95 110 110','<circle class="svg-circle" cx="100" cy="150" r="45"/>') +
+    bolaHTML('21','row-21','50 140 100 50','<path class="svg-waves" d="M 60,165 Q 80,155 100,165 T 140,165"/><path class="svg-waves" d="M 65,175 Q 82.5,167 100,175 T 135,175"/>') +
+    bolaHTML('22','row-22','30 30 140 260','<path class="svg-shield" d="M 100,30 C 30,110 30,210 100,290 C 170,210 170,110 100,30 Z"/>') +
+    bolaHTML('23','row-23','45 95 110 110','<circle class="svg-circle" cx="100" cy="150" r="45"/>') +
+    bolaHTML('24','row-24','65 110 70 70','<path class="svg-infinity" d="M 100,146 C 75,121 75,171 100,146 C 125,121 125,171 100,146 Z"/>') +
+    
+    
+    // 4 bolas premium adicionales (aro dorado, fondo granate, glow). 
     bolaHTML('9','row-9','30 30 140 260','<path class="svg-shield" d="M 100,30 C 30,110 30,210 100,290 C 170,210 170,110 100,30 Z"/>') +
     bolaHTML('10','row-10','45 95 110 110','<circle class="svg-circle" cx="100" cy="150" r="45"/>') +
     bolaHTML('11','row-11','65 110 70 70','<path class="svg-infinity" d="M 100,146 C 75,121 75,171 100,146 C 125,121 125,171 100,146 Z"/>') +

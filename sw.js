@@ -545,7 +545,12 @@
 // realista: los copos cruzan el mapa y el chat hasta el suelo, chocan, se
 // derriten y se ACUMULAN en un manto bajo el muñeco (js/ambientes.js,
 // css/ambientes.css; subir VERSION purga las cachés, ambos son cache-first).
-const VERSION = '2026-11-30-s-copos-vuelta'; // rejilla de bolas + nieve canvas con choque, derretido y manto bajo el muñeco
+// 2026-11-30-t: sombras arbóreas orgánicas y deterministas. La copa se
+// proyecta como una envolvente lobulada según SunCalc, con tronco fino,
+// núcleo denso y borde difuminado. La fuente efectiva de Turf/Dijkstra se
+// conserva y coincide con la envolvente visible. Cambian shadows-route.js,
+// index.html (?v=) y esta versión para purgar las cachés.
+const VERSION = '2026-11-30-t-sombras-arboles-organicas'; // copas lobuladas, densidad por especie y proyección solar acotada
 // 2026-11-19-h: ÁRBOLES EZ COMPLETOS Y BIEN DIBUJADOS.
 // (1) Mapa lleno: tope por vista 30 -> 200 y fuera el filtro de separación
 //     entre copas (solo se descartan nodos a <1,2 m, o sea duplicados).

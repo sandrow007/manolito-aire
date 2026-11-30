@@ -1894,8 +1894,18 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
       // Igual que en 'capa-sombras': donde sqi-calidad-sombra.js ya pintó
       // sqi_color (calidad de sombra del árbol) ese color manda.
       if (map.getLayer('capa-sombra-arboles-globales')) {
-        map.setPaintProperty('capa-sombra-arboles-globales', 'fill-opacity', 0.26 * f);
-        map.setPaintProperty('capa-sombra-arboles-globales', 'fill-color', ['coalesce', ['get', 'sqi_color'], colorSombra]);
+        const densidadFollaje = ['coalesce', ['get', 'densidadSombra'], 0.82];
+        const tinteFollaje = ['coalesce', ['get', 'sqi_color'], colorSombra];
+        map.setPaintProperty('capa-sombra-arboles-globales', 'fill-opacity', ['*', densidadFollaje, 0.17 * f]);
+        map.setPaintProperty('capa-sombra-arboles-globales', 'fill-color', tinteFollaje);
+        if (map.getLayer('capa-sombra-arboles-globales-borde')) {
+          map.setPaintProperty('capa-sombra-arboles-globales-borde', 'line-opacity', ['*', densidadFollaje, 0.10 * f]);
+          map.setPaintProperty('capa-sombra-arboles-globales-borde', 'line-color', tinteFollaje);
+        }
+        if (map.getLayer('capa-sombra-arboles-globales-nucleo')) {
+          map.setPaintProperty('capa-sombra-arboles-globales-nucleo', 'fill-opacity', ['*', densidadFollaje, 0.14 * f]);
+          map.setPaintProperty('capa-sombra-arboles-globales-nucleo', 'fill-color', tinteFollaje);
+        }
       }
     } catch (e) { /* alguna capa aún no existe: se aplicará en la próxima pasada */ }
 
@@ -12189,6 +12199,203 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
     return null;
   }
 
+  /* --------- Sombra arbórea procedural, compacta y determinista ---------
+     La copa NO se proyecta como un trapecio desde el suelo hasta la punta.
+     Se modela como un elipsoide vertical: su proyección paralela en el suelo
+     es una elipse cuyo semieje solar es sqrt(r² + (semialtura·cot(sol))²).
+     Así, con cenit queda una copa redonda y con sol bajo se alarga solo la
+     copa, mientras el tronco conserva una sombra fina e independiente.
+     La MISMA envolvente exterior alimenta el mapa y el Dijkstra térmico. */
+  const MAX_COT_SOMBRA_ARBOL = 8; // acotación automática con sol rasante
+
+  // Hash entero estable de lat/lon. Cuantizar a 1e-6 evita diferencias de
+  // coma flotante entre recargas y basta para distinguir árboles vecinos.
+  function hashSombraCoords(lon, lat, sal) {
+    const texto = `${Number(lon).toFixed(6)}|${Number(lat).toFixed(6)}|${sal}`;
+    let h = 2166136261;
+    for (let i = 0; i < texto.length; i++) h = Math.imul(h ^ texto.charCodeAt(i), 16777619);
+    h ^= h >>> 16;
+    h = Math.imul(h, 0x7feb352d);
+    h ^= h >>> 15;
+    h = Math.imul(h, 0x846ca68b);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  }
+
+  function perfilSombraArbol(arbol) {
+    if (arbol.__perfilSombra) return arbol.__perfilSombra;
+    const [lon, lat] = arbol.punto.geometry.coordinates;
+    const r = (sal) => hashSombraCoords(lon, lat, sal);
+    const forma = arbol.forma || 'redondeada';
+    let densidadBase = {
+      palmera: 0.50,
+      conica: 0.72,
+      oval_alargada: 0.78,
+      ancha_redondeada: 0.88,
+      ancha_irregular: 0.82,
+      redondeada: 0.84,
+      naranjo: 0.94,
+      sombrilla: 0.78,
+    }[forma] || 0.82;
+
+    // leaf_type aporta permeabilidad real cuando OSM la incluye. La especie
+    // ya está representada por `forma`; el hash solo introduce matiz local.
+    const tipoHoja = String(arbol.leafType || '').toLowerCase();
+    const cicloHoja = String(arbol.leafCycle || '').toLowerCase();
+    if (/broad|ancha|caduca/.test(tipoHoja)) densidadBase += 0.05;
+    else if (/needle|acicular|conifer/.test(tipoHoja)) densidadBase -= 0.08;
+    if (/evergreen|perenne/.test(cicloHoja)) densidadBase += 0.03;
+
+    const perfil = {
+      id: `${Number(lon).toFixed(6)},${Number(lat).toFixed(6)}`,
+      // Un diameter_crown medido manda. Solo las copas estimadas varían.
+      radioFactor: arbol.diametroCopaMedido ? 1 : 0.90 + 0.20 * r(11),
+      anchoFactor: 0.94 + 0.12 * r(23),
+      densidad: Math.max(0.34, Math.min(0.98, densidadBase + (r(37) - 0.5) * 0.12)),
+      faseLobulos: r(41) * Math.PI * 2,
+      faseDetalle: r(53) * Math.PI * 2,
+      lobulos: 3 + Math.floor(r(67) * 3),
+      escalaNucleo: 0.52 + 0.08 * r(79),
+    };
+    // Caché interna no enumerable: no ensucia los objetos que consumen los
+    // módulos 3D, el inventario oficial o las rutas.
+    try { Object.defineProperty(arbol, '__perfilSombra', { value: perfil, enumerable: false }); } catch (e) { /* sin caché */ }
+    return perfil;
+  }
+
+  // Centro, radios y dirección se expresan siempre en metros hasta el último
+  // paso, donde Turf los convierte a lon/lat con su proyección geográfica.
+  function crearElipseSombra(centro, radioSolarM, radioTransversalM, bearingSombra, forma, perfil, lon, lat, escala) {
+    const pasos = forma === 'palmera' ? 28 : forma === 'tronco' ? 12 : 24;
+    const factorEscala = escala == null ? 1 : escala;
+    const coords = [];
+    const amplitud = {
+      ancha_irregular: 0.15,
+      sombrilla: 0.13,
+      ancha_redondeada: 0.10,
+      naranjo: 0.075,
+      conica: 0.055,
+      oval_alargada: 0.07,
+      redondeada: 0.09,
+    }[forma] || 0.09;
+
+    for (let i = 0; i < pasos; i++) {
+      const a = (i / pasos) * Math.PI * 2;
+      let irregularidad = 1;
+      if (forma === 'palmera') {
+        // Siete frondes suaves, no una estrella de picos duros. La corona
+        // mantiene huecos entre palmas y una fase distinta por ejemplar.
+        const palma = (Math.cos(7 * a + perfil.faseLobulos) + 1) * 0.5;
+        irregularidad = (0.60 + 0.72 * palma * palma)
+          * (0.97 + 0.05 * Math.sin(2 * a + perfil.faseDetalle));
+      } else if (forma !== 'tronco') {
+        // Lóbulos continuos y redondeados. No hay ruido independiente por
+        // vértice: la silueta es orgánica sin parecer un polígono roto.
+        irregularidad = 1
+          + amplitud * Math.sin(perfil.lobulos * a + perfil.faseLobulos)
+          + amplitud * 0.42 * Math.sin((perfil.lobulos + 2) * a + perfil.faseDetalle);
+      }
+      const u = Math.cos(a) * radioSolarM * irregularidad * factorEscala;
+      const v = Math.sin(a) * radioTransversalM * irregularidad * factorEscala;
+      const distanciaKm = Math.max(0.000001, Math.hypot(u, v) / 1000);
+      const angulo = (bearingSombra + Math.atan2(v, u) * 180 / Math.PI + 360) % 360;
+      coords.push(turf.transformTranslate(centro, distanciaKm, angulo, { units: 'kilometers' }).geometry.coordinates);
+    }
+    coords.push(coords[0]);
+    return turf.polygon([coords]);
+  }
+
+  function unirCopaYTroncoSombra(copa, tronco) {
+    try {
+      const r = turf.union(turf.featureCollection([copa, tronco]));
+      if (r) return r;
+    } catch (e) { /* probamos la firma clásica */ }
+    try {
+      const r = turf.union(copa, tronco);
+      if (r) return r;
+    } catch (e) { /* MultiPolygon conserva ambas partes para las rutas */ }
+    // Nunca devolver solo la copa: la sombra fina de una palmera también
+    // debe seguir intersectando los tramos peatonales.
+    return turf.multiPolygon([copa.geometry.coordinates, tronco.geometry.coordinates]);
+  }
+
+  function calcularSombraArbolOrganica(arbol, distanciaKm, bearingSombra, altitudSol) {
+    const perfil = perfilSombraArbol(arbol);
+    const [lon, lat] = arbol.punto.geometry.coordinates;
+    const forma = arbol.forma || 'redondeada';
+    const altura = Math.max(0.5, Number(arbol.altura) || CONFIG.alturaEstimadaSinDatoM);
+    const cotReal = Number.isFinite(altitudSol) && altitudSol > 0
+      ? 1 / Math.tan(altitudSol)
+      : (Math.max(0, distanciaKm) * 1000) / altura;
+    // Bajo 7,1° se evita una cola prácticamente infinita. Es un límite
+    // geométrico, no visual: Turf y Dijkstra reciben exactamente este mismo.
+    const cot = Math.min(MAX_COT_SOMBRA_ARBOL, Math.max(0, Number.isFinite(cotReal) ? cotReal : MAX_COT_SOMBRA_ARBOL));
+
+    const fechaSombra = obtenerHoraEfectiva();
+    const feno = fenologiaArbol(arbol.tipo, obtenerEstacion(fechaSombra), progresoEstacion(fechaSombra));
+    const factorRadioHoja = feno ? (0.25 + 0.75 * feno.densidadHoja) : 1;
+    const factorDensidadHoja = feno ? (0.35 + 0.65 * feno.densidadHoja) : 1;
+    const densidad = Math.max(0.08, Math.min(0.98, perfil.densidad * factorDensidadHoja));
+
+    const factorBaseCopa = {
+      palmera: 0.80,
+      conica: 0.45,
+      oval_alargada: 0.50,
+      ancha_redondeada: 0.30,
+      ancha_irregular: 0.32,
+      naranjo: 0.49,
+      sombrilla: 0.38,
+      redondeada: 0.35,
+    }[forma] || 0.35;
+    const baseCopaM = altura * factorBaseCopa;
+    const alturaCopaM = Math.max(0.4, altura - baseCopaM);
+    const alturaCentroCopaM = baseCopaM + alturaCopaM * 0.5;
+    const radioBaseM = Math.max(0.2, (Number(arbol.radioCopaM) || CONFIG.radioCopaPorDefectoM) * perfil.radioFactor * factorRadioHoja);
+    const radioCopaM = radioBaseM * (forma === 'palmera' ? 0.90 : 1);
+    const radioTransversalM = radioCopaM * perfil.anchoFactor;
+    // Proyección exacta de la envolvente elipsoidal de la copa. A cenit,
+    // cot=0 y el eje solar coincide con el radio de copa (nada de franja).
+    const radioSolarM = Math.hypot(radioCopaM, alturaCopaM * 0.5 * cot);
+    const centroCopa = turf.transformTranslate(
+      arbol.punto,
+      Math.max(0.000001, alturaCentroCopaM * cot / 1000),
+      bearingSombra,
+      { units: 'kilometers' }
+    );
+    const copaExterior = crearElipseSombra(centroCopa, radioSolarM, radioTransversalM, bearingSombra, forma, perfil, lon, lat, 1);
+    const nucleo = crearElipseSombra(centroCopa, radioSolarM, radioTransversalM, bearingSombra, forma, perfil, lon, lat, perfil.escalaNucleo);
+
+    // El tronco llega hasta la base de la copa, no hasta la punta. Su sombra
+    // es fina, redondeada y queda absorbida por la copa cuando hay sol alto.
+    const radioTroncoM = Math.max(0.10, Math.min(0.34, (Number(arbol.radioCopaM) || CONFIG.radioCopaPorDefectoM) * (forma === 'palmera' ? 0.09 : 0.08)));
+    const largoTroncoM = baseCopaM * cot;
+    const centroTronco = largoTroncoM > 0.01
+      ? turf.transformTranslate(arbol.punto, largoTroncoM / 2000, bearingSombra, { units: 'kilometers' })
+      : arbol.punto;
+    const tronco = crearElipseSombra(
+      centroTronco,
+      largoTroncoM * 0.5 + radioTroncoM,
+      radioTroncoM,
+      bearingSombra,
+      'tronco',
+      perfil,
+      lon,
+      lat,
+      1
+    );
+
+    const efectiva = unirCopaYTroncoSombra(copaExterior, tronco);
+    const props = {
+      sombraId: perfil.id,
+      densidadSombra: Math.round(densidad * 1000) / 1000,
+      forma,
+      tipoSombra: 'arbol',
+    };
+    efectiva.properties = Object.assign({}, efectiva.properties, props);
+    nucleo.properties = Object.assign({}, nucleo.properties, props);
+    return { efectiva, nucleo };
+  }
+
   function cederAlNavegador() {
     return new Promise((resolve) => {
       if ('requestIdleCallback' in window) requestIdleCallback(() => resolve(), { timeout: 120 });
@@ -12256,6 +12463,12 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
         if (map.getLayer('capa-sombra-arboles-globales')) {
           map.moveLayer('capa-sombra-arboles-globales', idEdificios);
         }
+        if (map.getLayer('capa-sombra-arboles-globales-borde')) {
+          map.moveLayer('capa-sombra-arboles-globales-borde', idEdificios);
+        }
+        if (map.getLayer('capa-sombra-arboles-globales-nucleo')) {
+          map.moveLayer('capa-sombra-arboles-globales-nucleo', idEdificios);
+        }
       } catch (e) { /* el estilo aún no está listo; se reintentará */ }
     }
     map.on('styledata', asegurarOrdenCapas);
@@ -12264,14 +12477,47 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
       if (!map.getSource('arboles-globales-sombra')) {
         map.addSource('arboles-globales-sombra', { type: 'geojson', data: turf.featureCollection([]) });
       }
+      if (!map.getSource('arboles-globales-sombra-nucleo')) {
+        map.addSource('arboles-globales-sombra-nucleo', { type: 'geojson', data: turf.featureCollection([]) });
+      }
+      const densidadSombra = ['coalesce', ['get', 'densidadSombra'], 0.82];
+      const colorSombra = ['coalesce', ['get', 'sqi_color'], '#0b1220'];
       if (!map.getLayer('capa-sombra-arboles-globales')) {
         map.addLayer({
           id: 'capa-sombra-arboles-globales',
           type: 'fill',
           source: 'arboles-globales-sombra',
           paint: {
-            'fill-color': '#0b1220',
-            'fill-opacity': 0.26,
+            'fill-color': colorSombra,
+            // Envoltura exterior tenue. El núcleo añade densidad en el centro.
+            'fill-opacity': ['*', densidadSombra, 0.17],
+          },
+        }, primeraCapaEdificiosOSuelo());
+      }
+      if (!map.getLayer('capa-sombra-arboles-globales-borde')) {
+        map.addLayer({
+          id: 'capa-sombra-arboles-globales-borde',
+          type: 'line',
+          source: 'arboles-globales-sombra',
+          paint: {
+            'line-color': colorSombra,
+            'line-opacity': ['*', densidadSombra, 0.10],
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.8, 16, 1.8, 20, 3.0],
+            // Desenfoque WebGL nativo de MapLibre: bordes suaves sin buffers
+            // Turf, texturas nuevas ni trabajo por frame.
+            'line-blur': ['interpolate', ['linear'], ['zoom'], 12, 0.8, 16, 1.8, 20, 2.8],
+          },
+        }, primeraCapaEdificiosOSuelo());
+      }
+      if (!map.getLayer('capa-sombra-arboles-globales-nucleo')) {
+        map.addLayer({
+          id: 'capa-sombra-arboles-globales-nucleo',
+          type: 'fill',
+          source: 'arboles-globales-sombra-nucleo',
+          paint: {
+            'fill-color': colorSombra,
+            'fill-opacity': ['*', densidadSombra, 0.14],
+            'fill-color-transition': { duration: 300, delay: 0 },
           },
         }, primeraCapaEdificiosOSuelo());
       }
@@ -12315,6 +12561,50 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
       }
     }
 
+    // El SQI actualiza las propiedades de la fuente efectiva. Se copian solo
+    // esos metadatos al núcleo visual (nunca su geometría) para que toda la
+    // copa comparta el mismo tinte sin duplicar cálculos meteorológicos.
+    let temporizadorTinteNucleos = null;
+    function sincronizarTinteNucleos() {
+      temporizadorTinteNucleos = null;
+      try {
+        const base = map.getSource('arboles-globales-sombra');
+        const destino = map.getSource('arboles-globales-sombra-nucleo');
+        if (!base || !destino) return;
+        const datosBase = base._data || (base.serialize && base.serialize().data);
+        const datosDestino = destino._data || (destino.serialize && destino.serialize().data);
+        const sombras = datosBase && datosBase.features || [];
+        const nucleos = datosDestino && datosDestino.features || [];
+        if (!sombras.length || !nucleos.length) return;
+        const porId = new Map();
+        for (const f of sombras) {
+          if (f.properties && f.properties.sombraId) porId.set(f.properties.sombraId, f.properties);
+        }
+        const claves = ['sqi_color', 'sqi', 'sqi_hora', 'sqi_f', 'sqi_k', 'sqi_svf'];
+        let cambiado = false;
+        const copias = nucleos.map((f) => {
+          const id = f.properties && f.properties.sombraId;
+          const origen = id && porId.get(id);
+          if (!origen) return f;
+          const props = Object.assign({}, f.properties);
+          for (const clave of claves) {
+            const anterior = props[clave];
+            if (origen[clave] == null) delete props[clave];
+            else props[clave] = origen[clave];
+            if (!Object.is(anterior, props[clave])) cambiado = true;
+          }
+          return cambiado ? { type: 'Feature', geometry: f.geometry, properties: props } : f;
+        });
+        if (cambiado) destino.setData(turf.featureCollection(copias));
+      } catch (e) { /* el tinte es decorativo y nunca detiene las sombras */ }
+    }
+    map.on('sourcedata', (e) => {
+      if (!e || e.sourceId !== 'arboles-globales-sombra' || document.hidden) return;
+      clearTimeout(temporizadorTinteNucleos);
+      temporizadorTinteNucleos = setTimeout(sincronizarTinteNucleos, 120);
+    });
+    window.addEventListener('pagehide', () => clearTimeout(temporizadorTinteNucleos), { once: true });
+
     if (map.loaded() || map.isStyleLoaded()) {
       asegurarCapas();
     } else {
@@ -12353,7 +12643,12 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
         capaVisible = !capaVisible;
         btn.classList.toggle('rs-activo', capaVisible);
         btn.setAttribute('aria-pressed', capaVisible ? 'true' : 'false');
-        ['capa-arboles-globales-3d', 'capa-sombra-arboles-globales'].forEach((id) => {
+        [
+          'capa-arboles-globales-3d',
+          'capa-sombra-arboles-globales',
+          'capa-sombra-arboles-globales-borde',
+          'capa-sombra-arboles-globales-nucleo',
+        ].forEach((id) => {
           if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', capaVisible ? 'visible' : 'none');
         });
         if (capaVisible) {
@@ -12606,6 +12901,11 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
         forma: clasificacion.forma,
         color: clasificacion.color,
         tipo: clasificacion.tipo,
+        // Metadatos de sombra: el dato medido no se altera. La variación
+        // procedural solo completa el diámetro cuando OSM no lo aporta.
+        diametroCopaMedido: leerNumero(tags, ['diameter_crown', 'crown_diameter']) != null,
+        leafType: tags.leaf_type || '',
+        leafCycle: tags.leaf_cycle || '',
       };
     }
 
@@ -13250,63 +13550,8 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
       return resultado;
     }
 
-    function calcularSombraArbol(arbol, distanciaKm, bearingSombra) {
-      const forma = arbol.forma || 'redondeada';
-      const perpendicular = (bearingSombra + 90) % 360;
-      const radioTroncoKm = Math.max(arbol.radioCopaM * (forma === 'palmera' ? 0.08 : 0.12), 0.25) / 1000;
-      // Especies con fenología: la sombra se encoge con la pérdida de hoja
-      // (una albizia desnuda en invierno apenas da sombra, como en la calle).
-      const fechaSombra = obtenerHoraEfectiva();
-      const fenoSombra = fenologiaArbol(arbol.tipo, obtenerEstacion(fechaSombra), progresoEstacion(fechaSombra));
-      const factorHojaSombra = fenoSombra ? (0.25 + 0.75 * fenoSombra.densidadHoja) : 1;
-      const radioCopaKm = (arbol.radioCopaM * factorHojaSombra) / 1000;
-      const [lon, lat] = arbol.punto.geometry.coordinates;
-
-      const lejano = turf.transformTranslate(arbol.punto, distanciaKm, bearingSombra, { units: 'kilometers' });
-
-      // Copa proyectada: mantiene la silueta realista del tipo de árbol
-      const radioProyectado = forma === 'palmera' ? radioCopaKm * 0.85 : radioCopaKm;
-      const copaProyectada = crearFormaCopa(lejano, radioProyectado, forma, lon, lat, true);
-
-      // Para palmeras la sombra es la corona proyectada + una banda fina y
-      // alargada: el tronco de la palmera es estrecho pero ALTO, y proyecta
-      // una línea de sombra desde la base hasta la corona (falta no tenerla).
-      if (forma === 'palmera') {
-        const baseRedondeada = turf.circle(arbol.punto, radioTroncoKm, { units: 'kilometers', steps: 8 });
-        // Cuna del tronco: base fina (radio del tronco) ensanchándose apenas
-        // un poco hacia donde cae la corona (el penacho abre un pelín el haz).
-        try {
-          const pBaseA = turf.transformTranslate(arbol.punto, radioTroncoKm, perpendicular, { units: 'kilometers' }).geometry.coordinates;
-          const pBaseB = turf.transformTranslate(arbol.punto, radioTroncoKm, (perpendicular + 180) % 360, { units: 'kilometers' }).geometry.coordinates;
-          const pLejosA = turf.transformTranslate(lejano, radioTroncoKm * 1.6, perpendicular, { units: 'kilometers' }).geometry.coordinates;
-          const pLejosB = turf.transformTranslate(lejano, radioTroncoKm * 1.6, (perpendicular + 180) % 360, { units: 'kilometers' }).geometry.coordinates;
-          const cunaTronco = turf.polygon([[pBaseA, pLejosA, pLejosB, pBaseB, pBaseA]]);
-          return unirDosPoligonos(unirDosPoligonos(cunaTronco, copaProyectada), baseRedondeada);
-        } catch (e) {
-          return unirDosPoligonos(copaProyectada, baseRedondeada);
-        }
-      }
-
-      // Cuerpo de la sombra entre el tronco y la copa proyectada
-      const pBaseA = turf.transformTranslate(arbol.punto, radioTroncoKm, perpendicular, { units: 'kilometers' }).geometry.coordinates;
-      const pBaseB = turf.transformTranslate(arbol.punto, radioTroncoKm, (perpendicular + 180) % 360, { units: 'kilometers' }).geometry.coordinates;
-
-      // Ancho de la cuna según la forma (copas anchas proyectan más volumen lateral)
-      const factorAncho = { ancha_redondeada: 0.90, ancha_irregular: 0.85, redondeada: 0.75, conica: 0.55, oval_alargada: 0.60, naranjo: 0.80, sombrilla: 0.95 }[forma] || 0.75;
-      const pLejosA = turf.transformTranslate(lejano, radioCopaKm * factorAncho, perpendicular, { units: 'kilometers' }).geometry.coordinates;
-      const pLejosB = turf.transformTranslate(lejano, radioCopaKm * factorAncho, (perpendicular + 180) % 360, { units: 'kilometers' }).geometry.coordinates;
-
-      let cuna;
-      try {
-        cuna = turf.polygon([[pBaseA, pLejosA, pLejosB, pBaseB, pBaseA]]);
-      } catch (e) {
-        return copaProyectada;
-      }
-
-      const baseRedondeada = turf.circle(arbol.punto, radioTroncoKm, { units: 'kilometers', steps: 8 });
-
-      let sombraFinal = unirDosPoligonos(cuna, copaProyectada);
-      return unirDosPoligonos(sombraFinal, baseRedondeada);
+    function calcularSombraArbol(arbol, distanciaKm, bearingSombra, altitudSol) {
+      return calcularSombraArbolOrganica(arbol, distanciaKm, bearingSombra, altitudSol);
     }
 
     let versionSombra = 0;
@@ -13359,6 +13604,7 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
 
       if (!panelOnAhora) {
         map.getSource('arboles-globales-sombra').setData(turf.featureCollection([]));
+        map.getSource('arboles-globales-sombra-nucleo')?.setData(turf.featureCollection([]));
         avisarARutaDeNuevasSombras();
         return;
       }
@@ -13370,6 +13616,7 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
 
       if (posSol.altitude <= 0) {
         map.getSource('arboles-globales-sombra').setData(turf.featureCollection([]));
+        map.getSource('arboles-globales-sombra-nucleo')?.setData(turf.featureCollection([]));
         avisarARutaDeNuevasSombras();
         return;
       }
@@ -13392,6 +13639,7 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
       const huellasEdificios = sombrasArbolesTapadasPorEdificios() ? [] : obtenerHuellasEdificios();
 
       const sombras = [];
+      const nucleos = [];
       for (let i = 0; i < paraSombra.length; i += CONFIG.loteSombraSize) {
         if (miVersion !== versionSombra) return;
         const lote = paraSombra.slice(i, i + CONFIG.loteSombraSize);
@@ -13399,12 +13647,21 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
           const longitudSombraM = arbol.altura / tangenteSol;
           if (!isFinite(longitudSombraM) || longitudSombraM <= 0) continue;
           const distanciaKm = longitudSombraM / 1000;
-          let volumen = calcularSombraArbol(arbol, distanciaKm, bearingSombra);
+          const resultado = calcularSombraArbol(arbol, distanciaKm, bearingSombra, posSol.altitude);
+          let volumen = resultado && resultado.efectiva;
+          let nucleo = resultado && resultado.nucleo;
           if (volumen) volumen = recortarContraEdificios(volumen, huellasEdificios);
-          if (volumen) sombras.push(volumen);
+          // El núcleo es solo acabado visual. Se recorta con la misma regla
+          // cuando hace falta, pero jamás entra en la fuente que lee Dijkstra.
+          if (volumen && nucleo && huellasEdificios.length) nucleo = recortarContraEdificios(nucleo, huellasEdificios);
+          if (volumen) {
+            sombras.push(volumen);
+            if (nucleo) nucleos.push(nucleo);
+          }
         }
         if (miVersion !== versionSombra) return;
         map.getSource('arboles-globales-sombra')?.setData(turf.featureCollection(sombras));
+        map.getSource('arboles-globales-sombra-nucleo')?.setData(turf.featureCollection(nucleos));
         avisarARutaDeNuevasSombras();
         if (i + CONFIG.loteSombraSize < paraSombra.length) await cederAlNavegador();
       }

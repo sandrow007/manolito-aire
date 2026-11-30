@@ -536,7 +536,7 @@
 //     (cancelarPuntoMarcado también limpia el origen si venía del mapa).
 // Cambian js/arboles-ez-3d.js, js/shadows-route.js, js/i18n.js (5 claves
 // nuevas × 7 idiomas), css/style.css (bloque nuevo al final) y sw.js.
-const VERSION = '2026-11-30-l-bolas-superglu-regalo-sin-chat'; // sube caché: bolas CLAVADAS con position:fixed a la línea del header (superglú, no se mueven ni con scroll ni ratón), ocultas durante el splash (allí solo nieva); regalo corrido a la izquierda del chat de Manolit∞ para no taparlo; muñeco restaurado tal como estaba (js/ambientes.js + css/ambientes.css + index.html ?v=)
+const VERSION = '2026-11-30-m-bolas-linea-copo-muneco'; // sube caché: bolas CLAVADAS al borde inferior REAL del header en cada scroll (superglú con cabecera static: suben con ella, jamás flotan huérfanas); copos 8 y 9 desatascados (les faltaban reglas nth-child); muñeco de nieve y regalo fuera del splash y la puerta de idiomas (allí solo nieva) (js/ambientes.js + css/ambientes.css; el HTML no cambia)
 // 2026-11-19-h: ÁRBOLES EZ COMPLETOS Y BIEN DIBUJADOS.
 // (1) Mapa lleno: tope por vista 30 -> 200 y fuera el filtro de separación
 //     entre copas (solo se descartan nodos a <1,2 m, o sea duplicados).
@@ -833,7 +833,7 @@ self.addEventListener('fetch', function(ev) {
 	// Capas en desarrollo activo: red primero para que un arreglo llegue al
 	// momento (con caché como respaldo sin conexión).
 	if (url.origin === self.location.origin &&
-	/\/js\/(transporte-publico|rutas-bici|fuentes-agua|clima-2050|clima-2050-source|shadows-route)\.js$/i.test(url.pathname)) {
+		/\/js\/(transporte-publico|rutas-bici|fuentes-agua|clima-2050|clima-2050-source|shadows-route)\.js$/i.test(url.pathname)) {
 		ev.respondWith(networkFirst(peticion));
 		return;
 	}

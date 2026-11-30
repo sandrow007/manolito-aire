@@ -536,7 +536,11 @@
 //     (cancelarPuntoMarcado también limpia el origen si venía del mapa).
 // Cambian js/arboles-ez-3d.js, js/shadows-route.js, js/i18n.js (5 claves
 // nuevas × 7 idiomas), css/style.css (bloque nuevo al final) y sw.js.
-const VERSION = '2026-11-30-p-bolas25-29'; // Incluye en el HTML las cinco posiciones que ya estaban definidas en CSS
+// Fusión de ambas ramas (2026-11-30): sube la versión para purgar las cachés
+// del SW con TODO lo nuevo de golpe: bolas navideñas reorganizadas (24, sin
+// duplicados, balanceo suave, se ocultan con el tutorial abierto) y el paso
+// nuevo del tutorial de Clima 2050 (js/tutorial.js).
+const VERSION = '2026-11-30-q-bolas-tutorial-fusion'; // fusión: bolas + tutorial Clima 2050 (purga de caché SW)
 // 2026-11-19-h: ÁRBOLES EZ COMPLETOS Y BIEN DIBUJADOS.
 // (1) Mapa lleno: tope por vista 30 -> 200 y fuera el filtro de separación
 //     entre copas (solo se descartan nodos a <1,2 m, o sea duplicados).

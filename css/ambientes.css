@@ -730,6 +730,19 @@ html.modo-salud .escudo-insignia{ color:#0B6B44; }
 #festijo-decor .festijo-fig{ position:absolute; }
 @media print{ #festijo-decor, #festijo-anuncio{ display:none !important; } }
 
+/* Nieve realista en canvas (30-nov-2026, 6º): la dibuja js/ambientes.js
+   (arrancarNieveCanvas). Fija al viewport, por encima del mapa y del chat
+   (los copos caen dentro de la escena entera), sin interceptar clics. */
+.festijo-nieve-canvas{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:2147483000;
+}
+@media print{ .festijo-nieve-canvas{ display:none !important; } }
+
 /* Telarañas: color morado en tema claro, blanco en oscuro (currentColor) */
 .festijo-web{ color:rgba(109,40,135,0.40); }
 [data-theme="dark"] .festijo-web{ color:rgba(255,255,255,0.30); }
@@ -774,7 +787,10 @@ html.modo-salud .escudo-insignia{ color:#0B6B44; }
 /* 30-nov-2026: de position:absolute+z-index:50 a FIXED con z-index casi al
    tope del navegador. Antes los copos quedaban debajo del splash y del mapa
    y no se veían NUNCA en pantalla (solo existían en el DOM). Al ir fijos al
-   viewport caen por delante de todo, splash incluido, y no ocupan scroll. */
+   viewport caen por delante de todo, splash incluido, y no ocupan scroll.
+   (6º) Estos copos de texto ya no se pintan: la nieve de la página
+   principal es la simulación en canvas de js/ambientes.js. Las reglas se
+   quedan por si alguna página antigua aún crea .festijo-nieve. */
 .festijo-nieve{
   position:fixed;
   top:0; left:0;
@@ -827,9 +843,12 @@ html.modo-salud .escudo-insignia{ color:#0B6B44; }
    siendo relativo al viewport.) */
 .festijo-bola{
   position:fixed !important; top:var(--festijo-linea, 42px) !important; left:0; z-index:9999;
-  /* Anclaje fijo al header; balanceo mínimo alrededor del punto superior.
-     No altera left/top ni la posición de las bolas. */
-  animation:festijo-bola-balanceo 4.5s ease-in-out infinite alternate;
+  /* 30-nov-2026 (6º): BALANCEO ELEGANTE de péndulo. Cada bola cuelga del
+     punto donde nace su hilo (transform-origin arriba) y oscila suave:
+     ease-in-out + alternate imita el vaivén armónico real (lento en los
+     extremos, ágil en el centro). Ángulo fino (±2.1°): balanceo de
+     tendedero al aire, no vaivén de feria. No altera left/top. */
+  animation:festijo-bola-balanceo 4.4s ease-in-out infinite alternate;
   transform-origin:top center; will-change:transform;
   pointer-events:none; /* deja pasar el clic al mapa de debajo */
   /* Centrado horizontalmente: el hilo nace en la línea y la bola cuelga. */
@@ -838,14 +857,15 @@ html.modo-salud .escudo-insignia{ color:#0B6B44; }
   --aro:26px; --hilo:12px;
 }
 @keyframes festijo-bola-balanceo{
-  from{ transform:translate(-50%, 0) rotate(-1.2deg); }
-  to{ transform:translate(-50%, 0) rotate(1.2deg); }
+  from{ transform:translate(-50%, 0) rotate(-2.1deg); }
+  to{ transform:translate(-50%, 0) rotate(2.1deg); }
 }
-/* Desfase suave para que no se balanceen todas al mismo tiempo. */
-.festijo-b1,.festijo-bola.festijo-b5,.festijo-bola.festijo-b9,.festijo-bola.festijo-b13,.festijo-bola.festijo-b17,.festijo-bola.festijo-b21{ animation-delay:-1.2s; }
-.festijo-b2,.festijo-bola.festijo-b6,.festijo-bola.festijo-b10,.festijo-bola.festijo-b14,.festijo-bola.festijo-b18,.festijo-bola.festijo-b22{ animation-delay:-3.1s; }
-.festijo-b3,.festijo-bola.festijo-b7,.festijo-bola.festijo-b11,.festijo-bola.festijo-b15,.festijo-bola.festijo-b19,.festijo-bola.festijo-b23{ animation-delay:-4.4s; }
-.festijo-b4,.festijo-bola.festijo-b8,.festijo-bola.festijo-b12,.festijo-bola.festijo-b16,.festijo-bola.festijo-b20,.festijo-bola.festijo-b24{ animation-delay:-2s; }
+/* Cada grupo de bolas lleva su propio tempo y desfase: el conjunto ondea
+   como un tendedero al aire, nunca en bloque. */
+.festijo-bola.festijo-b1,.festijo-bola.festijo-b5,.festijo-bola.festijo-b9,.festijo-bola.festijo-b13,.festijo-bola.festijo-b17,.festijo-bola.festijo-b21{ animation-duration:4.8s; animation-delay:-1.3s; }
+.festijo-bola.festijo-b2,.festijo-bola.festijo-b6,.festijo-bola.festijo-b10,.festijo-bola.festijo-b14,.festijo-bola.festijo-b18,.festijo-bola.festijo-b22{ animation-duration:4.1s; animation-delay:-3.2s; }
+.festijo-bola.festijo-b3,.festijo-bola.festijo-b7,.festijo-bola.festijo-b11,.festijo-bola.festijo-b15,.festijo-bola.festijo-b19,.festijo-bola.festijo-b23{ animation-duration:5.2s; animation-delay:-4.5s; }
+.festijo-bola.festijo-b4,.festijo-bola.festijo-b8,.festijo-bola.festijo-b12,.festijo-bola.festijo-b16,.festijo-bola.festijo-b20,.festijo-bola.festijo-b24{ animation-duration:3.9s; animation-delay:-2.1s; }
 
 /* Con el tutorial abierto (driver.js activo), las bolas se apartan:
    se desvanecen y vuelven solas al cerrar el paseo. */
@@ -865,18 +885,34 @@ html.manolito-idioma-pendiente .festijo-regalo,
 body.manolito-splash-activo .festijo-regalo{ display:none !important; }
 .festijo-bola-aro{ margin-bottom:0; }
 
-/* 8 bolas repartidas de extremo a extremo sobre esa línea, pequeñas
-   (18px) y separadas entre sí para que no tapen las cabeceras: la zona
-   central (40–60%) se deja libre, donde va el texto de la bajada, y se
-   evita el extremo derecho ocupado por los botones y el gorro. */
-.festijo-b1{ left:7%; }
-.festijo-b2{ left:15%; }
-.festijo-b3{ left:23%; }
-.festijo-b4{ left:31%; }
-.festijo-b5{ left:69%; }
-.festijo-b6{ left:77%; }
-.festijo-b7{ left:85%; }
-.festijo-b8{ left:93%; }
+/* 30-nov-2026 (6º): REJILLA PAREJA. Las 24 bolas se reparten de extremo a
+   extremo con la MISMA separación (4.5% → 95.5%, paso 3.96%): antes iban
+   a ojo (36.6, 42.5, 44.8...) y se apiñaban en el centro. Las 4 premium
+   (b9-b12, doradas) van intercaladas para que no queden juntas. */
+.festijo-b1{ left:4.5%; }
+.festijo-b2{ left:8.46%; }
+.festijo-b9{ left:12.41%; }
+.festijo-b3{ left:16.37%; }
+.festijo-b4{ left:20.33%; }
+.festijo-b5{ left:24.28%; }
+.festijo-b6{ left:28.24%; }
+.festijo-b7{ left:32.2%; }
+.festijo-b8{ left:36.15%; }
+.festijo-b10{ left:40.11%; }
+.festijo-b13{ left:44.07%; }
+.festijo-b14{ left:48.02%; }
+.festijo-b15{ left:51.98%; }
+.festijo-b16{ left:55.93%; }
+.festijo-b17{ left:59.89%; }
+.festijo-b11{ left:63.85%; }
+.festijo-b18{ left:67.8%; }
+.festijo-b19{ left:71.76%; }
+.festijo-b20{ left:75.72%; }
+.festijo-b21{ left:79.67%; }
+.festijo-b22{ left:83.63%; }
+.festijo-b23{ left:87.59%; }
+.festijo-b12{ left:91.54%; }
+.festijo-b24{ left:95.5%; }
 
 /* Estructura de las 8 bolas oficiales de Manolito (30-nov-2026):
    EXACTA a la maqueta enviada por el jefe (ornament → string →
@@ -914,30 +950,14 @@ body.manolito-splash-activo .festijo-regalo{ display:none !important; }
    del HTML enviado por el jefe: aro dorado fino (D4AF37), fondo granate
    oscuro, glow dorado. Tamaño MODERADO: un pelín mayores que las oficiales
    para destacar (oficiales 21-30px, premium 32-36px), no gigantes como antes
-   (que desbordaban la línea). SIN animación: el jefe quiere TODAS las bolas
-   clavadas a la línea verde, ninguna se mueve con el scroll ni con swing. */
+   (que desbordaban la línea). (6º) Se balancean como todas: el vaivén vive
+   en el contenedor .festijo-bola, así que las premium también ondea
+   n; lo que las distingue es solo el color del aro y el fondo granate. */
 /* BOLAS PREMIUM — Tamaño proporcionado (32-36px), golden border, fondo
-   granate oscuro, glow dorado. CLAVADAS: position:fixed como el resto, sin
-   animation ni transition ni swing. Lo único que las distingue visualmente
-   de las oficiales es el color del aro y el fondo granate, no el tamaño. */
-.festijo-b9 { left:3%; }
-.festijo-b10{ left:27%; }
-.festijo-b11{ left:73%; }
-.festijo-b12{ left:97%; }
-/* Bolas añadidas solo en las marcas verdes de la captura. */
-.festijo-b13{ left:10%; }
-.festijo-b14{ left:19.4%; }
-.festijo-b15{ left:36.6%; }
-.festijo-b16{ left:42.5%; }
-.festijo-b17{ left:44.8%; }
-.festijo-b18{ left:51.2%; }
-.festijo-b19{ left:55.4%; }
-.festijo-b20{ left:58.2%; }
-.festijo-b21{ left:62.2%; }
-.festijo-b22{ left:65%; }
-.festijo-b23{ left:80.7%; }
-.festijo-b24{ left:90%; }
-/* Los cinco añadidos cubren únicamente las marcas verdes de la captura. */
+   granate oscuro, glow dorado. Mismo anclaje fixed y mismo balanceo que
+   el resto. Lo único que las distingue visualmente de las oficiales es
+   el color del aro y el fondo granate, no el tamaño. */
+/* Las posiciones de TODAS las bolas viven en la rejilla pareja de arriba. */
 .fila-9, .fila-10, .fila-11, .fila-12{
   background:radial-gradient(circle at 30% 25%, rgba(140,40,40,0.95), rgba(20,5,5,0.98)) !important;
   border:2px solid #D4AF37 !important;
@@ -946,8 +966,8 @@ body.manolito-splash-activo .festijo-regalo{ display:none !important; }
              0 3px 8px rgba(0,0,0,0.6),
              0 0 16px rgba(212,175,55,0.7),
              0 0 28px rgba(212,175,55,0.35) !important;
-  /* CLAVADAS: ni animation, ni transition, ni movimiento. Lo único distinto
-     es el color, no el comportamiento. */
+  /* Sin animación propia en el aro: el balanceo es del contenedor,
+     igual que el resto de bolas. */
   animation:none !important; transition:none !important;
   transform:none !important;
 }
@@ -1011,17 +1031,16 @@ body.manolito-splash-activo .festijo-regalo{ display:none !important; }
   .festijo-bola{ width:18px; top:var(--festijo-linea, 60px); } /* móvil: la línea se mide con la topbar real; 60px solo si JS no la pusiera */
   .festijo-bola{ --aro:20px; --hilo:10px; } /* móvil: todas iguales, misma línea recta, solo más pequeñas */
   .festijo-bola-hilo{ height:calc(var(--hilo, 10px) * .9); }
-  .festijo-b1{ left:6%; } .festijo-b2{ left:15%; } .festijo-b3{ left:24%; }
-  .festijo-b4{ left:33%; } .festijo-b5{ left:67%; } .festijo-b6{ left:76%; }
-  .festijo-b7{ left:85%; } .festijo-b8{ left:94%; }
-  .festijo-b9 { left:42%; } .festijo-b10{ left:48%; }
-  .festijo-b11{ left:54%; } .festijo-b12{ left:58%; }
-  .festijo-b13{ left:10%; } .festijo-b14{ left:19.4%; }
-  .festijo-b15{ left:36.6%; } .festijo-b16{ left:42.5%; }
-  .festijo-b17{ left:44.8%; } .festijo-b18{ left:51.2%; }
-  .festijo-b19{ left:55.4%; } .festijo-b20{ left:58.2%; }
-  .festijo-b21{ left:62.2%; } .festijo-b22{ left:65%; }
-  .festijo-b23{ left:80.7%; } .festijo-b24{ left:90%; }
+  /* Móvil: se retiran las bolas pares para no saturar la línea y las 12
+     restantes se reparten parejas de 6% a 94%. */
+  .festijo-b2,.festijo-b4,.festijo-b6,.festijo-b8,.festijo-b10,.festijo-b12,
+  .festijo-b14,.festijo-b16,.festijo-b18,.festijo-b20,.festijo-b22,.festijo-b24{ display:none; }
+  .festijo-b1{ left:6%; } .festijo-b3{ left:14%; }
+  .festijo-b5{ left:22%; } .festijo-b7{ left:30%; }
+  .festijo-b9{ left:38%; } .festijo-b11{ left:46%; }
+  .festijo-b13{ left:54%; } .festijo-b15{ left:62%; }
+  .festijo-b17{ left:70%; } .festijo-b19{ left:78%; }
+  .festijo-b21{ left:86%; } .festijo-b23{ left:94%; }
 }
 
 .festijo-gorropapa{ top:6px; right:8px; }

@@ -526,41 +526,54 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
         Math.abs(bb.max.x), Math.abs(bb.max.z),
         Math.abs(bb.min.x), Math.abs(bb.min.z)));
       var rand = ezRng(7777 + vIndice * 3571);
-      // Dos paletas: la variante 0 va clásica (rojo/dorado/verde/azul) y la
-      // 1 en frío (magenta/cian/verde lima). Como cada ejemplar cae en una
-      // variante por hash de coordenadas, la calle queda variada.
+      // Dos paletas ELEGANTES (30-nov-2026, a petición: nada de neón ni
+      // hortera). Las dos son cálidas y clásicas: luces blancas cálidas,
+      // dorado suave y ámbar; bolas doradas y rojo granate. La variante 1
+      // añade un toque de verde abeto profundo. Como cada ejemplar cae en
+      // una variante por hash de coordenadas, la calle queda variada sin
+      // perder el look clásico.
       var paletas = [
-        [0xff3b30, 0xffd700, 0x34d058, 0x4aa3ff, 0xfff3d6],
-        [0xff2d95, 0x35c8ff, 0xffe066, 0x7cff5c, 0xffffff],
+        [0xfff2d0, 0xffe6a8, 0xffd24a, 0xfff8e8],
+        [0xfff2d0, 0xffd24a, 0xb8912f, 0xfff8e8],
+      ];
+      var paletaBolas = [
+        [0xd4af37, 0x8c1d18, 0xffe6a8, 0xd4af37],
+        [0xd4af37, 0x8c1d18, 0x2e5339, 0xffe6a8],
       ];
       var paleta = paletas[vIndice % paletas.length];
       var geos = [], cols = [];
       function colorAzar() {
         return new THREE.Color(paleta[Math.floor(rand() * paleta.length) % paleta.length]);
       }
-      // Guirnalda helicoidal: 6-7 vueltas de abajo arriba pegadas al cono.
-      var vueltas = 6 + vIndice, totalLuces = 54;
+      function colorBola() {
+        return new THREE.Color(paletaBolas[vIndice % paletaBolas.length][Math.floor(rand() * 4) % 4]);
+      }
+      // Guirnalda helicoidal fina y serena: luces PEQUEÑAS (cálidas), menos
+      // y más espaciadas que antes — elegancia antes quecantidad.
+      var vueltas = 5 + vIndice, totalLuces = 36;
       for (var l = 0; l < totalLuces; l++) {
         var t = 0.20 + 0.74 * (l / totalLuces);
-        var ang = (l / totalLuces) * Math.PI * 2 * vueltas + rand(0.25, -0.25);
+        var ang = (l / totalLuces) * Math.PI * 2 * vueltas + rand(0.18, -0.18);
         var rC = Math.max(0.12, R * (1 - t) * 0.92);
-        var gL = new THREE.OctahedronGeometry(0.22 + rand(0.09, -0.05), 0);
+        var gL = new THREE.OctahedronGeometry(0.14 + rand(0.05, -0.03), 0);
         gL.applyMatrix4(new THREE.Matrix4().makeTranslation(
           Math.cos(ang) * rC, H * (0.10 + t * 0.88), Math.sin(ang) * rC));
         geos.push(gL); cols.push(colorAzar());
       }
-      // Bolas de adorno: pocas y gordas, repartidas por la superficie.
-      var nBolas = 8 + vIndice;
+      // Bolas de adorno: pocas, sobrias (dorado/granate/abeto), sin brillo
+      // chillón. La estrella manda; las bolas acompañan.
+      var nBolas = 6 + vIndice;
       for (var b = 0; b < nBolas; b++) {
         var tB = 0.08 + rand(0.55, 0.02);
         var angB = rand(Math.PI * 2, 0);
         var rB = Math.max(0.2, R * (1 - tB) * 0.9);
-        var gB = new THREE.SphereGeometry(0.36 + rand(0.12, -0.08), 7, 5);
+        var gB = new THREE.SphereGeometry(0.26 + rand(0.08, -0.06), 7, 5);
         gB.applyMatrix4(new THREE.Matrix4().makeTranslation(
           Math.cos(angB) * rB, H * (0.10 + tB * 0.88), Math.sin(angB) * rB));
-        geos.push(gB); cols.push(colorAzar());
+        geos.push(gB); cols.push(colorBola());
       }
       var matAdornos = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+      matAdornos.opacity = 0.95;
       var meshAdornos = new THREE.InstancedMesh(fusionarDecor(geos, cols), matAdornos, MAX_ARBOL);
       meshAdornos.count = 0; meshAdornos.frustumCulled = false; meshAdornos.visible = false;
       scene.add(meshAdornos);
@@ -569,7 +582,7 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
       var gEst = new THREE.OctahedronGeometry(0.55, 0);
       gEst.scale(1, 1.55, 1);
       gEst.applyMatrix4(new THREE.Matrix4().makeTranslation(0, H + 0.55, 0));
-      var matEst = new THREE.MeshBasicMaterial({ color: 0xffd24a, toneMapped: false });
+      var matEst = new THREE.MeshBasicMaterial({ color: 0xffdf7e, toneMapped: false });
       var meshEst = new THREE.InstancedMesh(gEst, matEst, MAX_ARBOL);
       meshEst.count = 0; meshEst.frustumCulled = false; meshEst.visible = false;
       scene.add(meshEst);

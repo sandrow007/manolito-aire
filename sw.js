@@ -536,7 +536,7 @@
 //     (cancelarPuntoMarcado también limpia el origen si venía del mapa).
 // Cambian js/arboles-ez-3d.js, js/shadows-route.js, js/i18n.js (5 claves
 // nuevas × 7 idiomas), css/style.css (bloque nuevo al final) y sw.js.
-const VERSION = '2026-11-30-m-bolas-linea-copo-muneco'; // sube caché: bolas CLAVADAS al borde inferior REAL del header en cada scroll (superglú con cabecera static: suben con ella, jamás flotan huérfanas); copos 8 y 9 desatascados (les faltaban reglas nth-child); muñeco de nieve y regalo fuera del splash y la puerta de idiomas (allí solo nieva) (js/ambientes.js + css/ambientes.css; el HTML no cambia)
+const VERSION = '2026-11-30-n-tutorial-clima2050'; // sube caché: tutorial nuevo paso de Clima 2050 con su definición corta, anclado a la casilla del panel de capas (js/tutorial.js)
 // 2026-11-19-h: ÁRBOLES EZ COMPLETOS Y BIEN DIBUJADOS.
 // (1) Mapa lleno: tope por vista 30 -> 200 y fuera el filtro de separación
 //     entre copas (solo se descartan nodos a <1,2 m, o sea duplicados).

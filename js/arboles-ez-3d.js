@@ -453,6 +453,131 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
   var REF = { x: 0, y: 0, z: 0 };
   var firmaInstancias = '';
 
+  // ==========================================================================
+  // DECORACIÓN NAVIDAD (29-nov-2026): SOLO los pinos. Nada más cambia.
+  // Cada pino recibe una guirnalda helicoidal de lucecitas de colores que
+  // sigue el cono de su copa, unas bolas de adorno y una estrella dorada en
+  // la punta. Todo va en InstancedMesh propios (una draw call para los 200
+  // árboles) con material básico con vertexColors: las lucecitas brillan por
+  // sí mismas, sin esperar al sol, y el parpadeo es solo una oscilación del
+  // color del material (cero coste extra de geometría).
+  // La variedad: dos paletas distintas por variante + giro y escala
+  // aleatorios por ejemplar (hash de coordenadas, determinista).
+  // Solo se activa cuando js/ambientes.js pone data-ambiente="navidad" o
+  // "anonuevo" en <html> (10 dic - 15 ene, o ?ambiente=navidad para probar).
+  // ==========================================================================
+  var navidadActiva = false;
+  var decorMateriales = [];   // {mat, fase} para el parpadeo de las luces
+  var TMP_Q1 = null, TMP_Q2 = null, TMP_AXIS_Y = null;
+
+  function esTemaNavidad() {
+    try {
+      var a = document.documentElement.getAttribute('data-ambiente');
+      return a === 'navidad' || a === 'anonuevo';
+    } catch (e) { return false; }
+  }
+
+  // Fusión de BufferGeometry indexadas CON atributo color (vertexColors).
+  // Igual que fusionar(), pero cada geometría lleva su color propio para que
+  // las lucecitas de un mismo árbol tengan colores distintos entre sí.
+  function fusionarDecor(geos, colores) {
+    var totalV = 0, totalI = 0, i;
+    for (i = 0; i < geos.length; i++) {
+      totalV += geos[i].attributes.position.count;
+      totalI += geos[i].index ? geos[i].index.count : geos[i].attributes.position.count;
+    }
+    var pos = new Float32Array(totalV * 3);
+    var nor = new Float32Array(totalV * 3);
+    var col = new Float32Array(totalV * 3);
+    var IdxArr = totalV > 65535 ? Uint32Array : Uint16Array;
+    var idx = new IdxArr(totalI);
+    var vo = 0, io = 0;
+    for (i = 0; i < geos.length; i++) {
+      var g = geos[i], c = colores[i];
+      var nv = g.attributes.position.count;
+      pos.set(g.attributes.position.array, vo * 3);
+      if (g.attributes.normal) nor.set(g.attributes.normal.array, vo * 3);
+      for (var k = 0; k < nv; k++) {
+        col[(vo + k) * 3] = c.r; col[(vo + k) * 3 + 1] = c.g; col[(vo + k) * 3 + 2] = c.b;
+      }
+      var ni = g.index ? g.index.count : nv;
+      for (var k2 = 0; k2 < ni; k2++) idx[io + k2] = (g.index ? g.index.array[k2] : k2) + vo;
+      vo += nv; io += ni;
+      g.dispose();
+    }
+    var out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    out.setIndex(new THREE.BufferAttribute(idx, 1));
+    return out;
+  }
+
+  // Construye la decoración de un pino (una llamada por variante). El radio
+  // y la altura salen del bounding box de la copa YA normalizada, así la
+  // guirnalda abraza el cono del pino sea cual sea su forma final.
+  function crearDecoracionNavidad(vf, vIndice) {
+    try {
+      var geoCopa = vf.geoHojasActual;
+      geoCopa.computeBoundingBox();
+      var bb = geoCopa.boundingBox;
+      var H = Math.max(6, bb.max.y);
+      var R = Math.max(0.8, Math.max(
+        Math.abs(bb.max.x), Math.abs(bb.max.z),
+        Math.abs(bb.min.x), Math.abs(bb.min.z)));
+      var rand = ezRng(7777 + vIndice * 3571);
+      // Dos paletas: la variante 0 va clásica (rojo/dorado/verde/azul) y la
+      // 1 en frío (magenta/cian/verde lima). Como cada ejemplar cae en una
+      // variante por hash de coordenadas, la calle queda variada.
+      var paletas = [
+        [0xff3b30, 0xffd700, 0x34d058, 0x4aa3ff, 0xfff3d6],
+        [0xff2d95, 0x35c8ff, 0xffe066, 0x7cff5c, 0xffffff],
+      ];
+      var paleta = paletas[vIndice % paletas.length];
+      var geos = [], cols = [];
+      function colorAzar() {
+        return new THREE.Color(paleta[Math.floor(rand() * paleta.length) % paleta.length]);
+      }
+      // Guirnalda helicoidal: 6-7 vueltas de abajo arriba pegadas al cono.
+      var vueltas = 6 + vIndice, totalLuces = 54;
+      for (var l = 0; l < totalLuces; l++) {
+        var t = 0.20 + 0.74 * (l / totalLuces);
+        var ang = (l / totalLuces) * Math.PI * 2 * vueltas + rand(0.25, -0.25);
+        var rC = Math.max(0.12, R * (1 - t) * 0.92);
+        var gL = new THREE.OctahedronGeometry(0.22 + rand(0.09, -0.05), 0);
+        gL.applyMatrix4(new THREE.Matrix4().makeTranslation(
+          Math.cos(ang) * rC, H * (0.10 + t * 0.88), Math.sin(ang) * rC));
+        geos.push(gL); cols.push(colorAzar());
+      }
+      // Bolas de adorno: pocas y gordas, repartidas por la superficie.
+      var nBolas = 8 + vIndice;
+      for (var b = 0; b < nBolas; b++) {
+        var tB = 0.08 + rand(0.55, 0.02);
+        var angB = rand(Math.PI * 2, 0);
+        var rB = Math.max(0.2, R * (1 - tB) * 0.9);
+        var gB = new THREE.SphereGeometry(0.36 + rand(0.12, -0.08), 7, 5);
+        gB.applyMatrix4(new THREE.Matrix4().makeTranslation(
+          Math.cos(angB) * rB, H * (0.10 + tB * 0.88), Math.sin(angB) * rB));
+        geos.push(gB); cols.push(colorAzar());
+      }
+      var matAdornos = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+      var meshAdornos = new THREE.InstancedMesh(fusionarDecor(geos, cols), matAdornos, MAX_ARBOL);
+      meshAdornos.count = 0; meshAdornos.frustumCulled = false; meshAdornos.visible = false;
+      scene.add(meshAdornos);
+      decorMateriales.push({ mat: matAdornos, fase: vIndice * 1.9 + 0.4 });
+      // Estrella dorada en la punta (octaedro alargado, brillo propio).
+      var gEst = new THREE.OctahedronGeometry(0.55, 0);
+      gEst.scale(1, 1.55, 1);
+      gEst.applyMatrix4(new THREE.Matrix4().makeTranslation(0, H + 0.55, 0));
+      var matEst = new THREE.MeshBasicMaterial({ color: 0xffd24a, toneMapped: false });
+      var meshEst = new THREE.InstancedMesh(gEst, matEst, MAX_ARBOL);
+      meshEst.count = 0; meshEst.frustumCulled = false; meshEst.visible = false;
+      scene.add(meshEst);
+      decorMateriales.push({ mat: matEst, fase: vIndice * 1.3 + 1.1 });
+      vf.decor = { adornos: meshAdornos, estrella: meshEst };
+    } catch (e) { vf.decor = null; }
+  }
+
   // ---------- Fusión de BufferGeometry indexadas ----------
   function fusionar(geos) {
     if (!geos.length) {
@@ -1297,6 +1422,9 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
           meshTroncos: meshT, meshHojas: mallasHojas, meshFrutos: meshF,
           preset: preset, especie: especie, geoHojasActual: geoHojas,
         });
+        // DECORACIÓN NAVIDAD: SOLO los pinos llevan adornos. Ninguna otra
+        // especie recibe ni una esfera.
+        if (tipo === 'pino') crearDecoracionNavidad(variantes[tipo][v], v);
         // Las hojas se resuelven SOLO en aplicarEstacion() (una pasada para
         // todos los tipos). Aquí se ocultan para que un cambio de tipo no
         // pueda dejar visible una época de otro árbol.
@@ -1485,6 +1613,34 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
           vf.meshFrutos.count = losMios.length;
           vf.meshFrutos.instanceMatrix.needsUpdate = true;
         }
+        // DECORACIÓN NAVIDAD (solo pinos): mismas matrices que el árbol, más
+        // un giro aleatorio determinista por ejemplar (la guirnalda no empieza
+        // igual en todos) y visibilidad según el tema del día.
+        var decor = vf.decor;
+        var enNavidad = navidadActiva;
+        if (decor) {
+          for (var d2 = 0; d2 < losMios.length; d2++) {
+            var arD = losMios[d2];
+            var mcD = maplibregl.MercatorCoordinate.fromLngLat({ lng: arD.lon, lat: arD.lat }, 0);
+            var sD = metrosAMercator(arD.lat);
+            var alturaD = arD.altura || EZ_ALTURAS[tipo];
+            var sArbolD = Math.max(0.5, Math.min(1.25, Math.min(alturaD, (EZ_ALTURAS[tipo] || 10) * 1.25) / vf.alturaModelo));
+            var giroD = hashCoords(arD.lon * 3.1, arD.lat * 7.7) * Math.PI * 2;
+            TMP_Q1.setFromAxisAngle(TMP_AXIS_Y, giroD);
+            m4.compose(
+              TMP_V3.set(mcD.x - REF.x, mcD.y - REF.y, mcD.z - REF.z),
+              TMP_Q2.setFromAxisAngle(TMP_AXIS_Y, giroD),
+              TMP_ESC.set(sD * sArbolD, sD * sArbolD, sD * sArbolD));
+            decor.adornos.setMatrixAt(d2, m4);
+            decor.estrella.setMatrixAt(d2, m4);
+          }
+          decor.adornos.count = enNavidad ? losMios.length : 0;
+          decor.adornos.visible = enNavidad && losMios.length > 0;
+          decor.adornos.instanceMatrix.needsUpdate = true;
+          decor.estrella.count = enNavidad ? losMios.length : 0;
+          decor.estrella.visible = enNavidad && losMios.length > 0;
+          decor.estrella.instanceMatrix.needsUpdate = true;
+        }
         for (var h2 = 0; h2 < mallasHojas.length; h2++) {
           mallasHojas[h2].count = losMios.length;
           mallasHojas[h2].instanceMatrix.needsUpdate = true;
@@ -1522,6 +1678,8 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
         QUAT_UP = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
         TMP_M4 = new THREE.Matrix4(); TMP_V3 = new THREE.Vector3(); TMP_ESC = new THREE.Vector3();
         TMP_PROY = new THREE.Matrix4();
+        TMP_Q1 = new THREE.Quaternion(); TMP_Q2 = new THREE.Quaternion();
+        TMP_AXIS_Y = new THREE.Vector3(0, 1, 0);
         construirVariantes();
       },
       render: function (gl, matrix) {
@@ -1541,6 +1699,18 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
         } catch (e) { /* sol fijo */ }
         camera.projectionMatrix = TMP_PROY.fromArray(matrix)
           .multiply(TMP_M4.makeTranslation(REF.x, REF.y, REF.z));
+        // Parpadeo suave de la guirnalda: oscilación del brillo del material
+        // (cero geometría nueva por frame). Cada variante va con su fase.
+        try {
+          if (navidadActiva) {
+            var ahora = performance.now() / 1000;
+            for (var d = 0; d < decorMateriales.length; d++) {
+              var dm = decorMateriales[d];
+              dm.mat.opacity = 0.78 + 0.22 * Math.sin(ahora * 2.4 + dm.fase);
+              dm.mat.transparent = true;
+            }
+          }
+        } catch (eD) { /* el parpadeo jamás rompe el render */ }
         renderer.resetState();
         renderer.render(scene, camera);
       },
@@ -1559,6 +1729,7 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
   function activar() {
     activo = true;
     firmaInstancias = '';
+    navidadActiva = esTemaNavidad();
     if (!map.getLayer('capa-arboles-ez-3d')) map.addLayer(crearCapa());
     // El 3D EZ se dibuja encima de la capa plana. No se cambia el filtro
     // compartido: evita interferir con las exclusiones originales de albizia
@@ -1614,6 +1785,10 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
       var estacion = (typeof window.manolitAireEstacionActual === 'function')
         ? window.manolitAireEstacionActual() : estacionActual;
       if (estacion !== estacionActual) aplicarEstacion(estacion);
+      // Decoración navideña: se reevalúa en cada ciclo (la ventana es la del
+      // data-ambiente de js/ambientes.js, que cambia sola con la fecha).
+      var navAhora = esTemaNavidad();
+      if (navAhora !== navidadActiva) { navidadActiva = navAhora; refrescarInstancias(true); }
       else refrescarInstancias();
     }
   }

@@ -710,8 +710,22 @@ html.modo-salud .escudo-insignia{ color:#0B6B44; }
    (pointer-events:none), no tapa nada interactivo y no se imprime. */
 
 #festijo-decor{
-  position:fixed; inset:0; pointer-events:none; z-index:1500;
+  /* 30-nov-2026 (4º): FIJA AL VIEWPORT, para siempre. Se elimina la lógica
+     mala de absolute: con ella las bolas, el muñeco y el regalo se movían
+     con el scroll y quedaban desperdigados por la página. Como funcionaba
+     antes: capa fija al viewport, todo quieto en su sitio pase lo que pase. */
+  position:fixed !important;
+  top:0 !important; right:0 !important; bottom:auto !important; left:0 !important;
+  width:100% !important; height:100vh !important;
+  pointer-events:none;
+  /* La puerta de idiomas (z-index:100001) y el banner de cookies tapan la
+     capa y la nieve nunca se veía. La festividad va por encima de TODO;
+     pointer-events:none deja pasar el clic, así que no impide nada. */
+  z-index:2147483000;
   overflow:hidden;
+  /* transform/contain en ancestros romperían el fixed de dentro (dejaría de
+     ser relativo al viewport). Se anulan siempre. */
+  transform:none !important; contain:none !important;
 }
 #festijo-decor .festijo-fig{ position:absolute; }
 @media print{ #festijo-decor, #festijo-anuncio{ display:none !important; } }
@@ -753,40 +767,205 @@ html.modo-salud .escudo-insignia{ color:#0B6B44; }
 
 /* ---- Navidad ---- */
 
-/* Nieve cayendo: dos capas de puntos repetidos en UN solo elemento animado;
-   la capa grande cae lento, la pequeña algo más rápida. En tema claro los
-   copos van en gris pizarra para que se vean sobre el fondo crema. */
+/* Nieve cayendo: 7 copos individuales con carácter '❅', adaptación del
+   original del jefe (exactamente el mismo CSS, solo renombrado a festijo-*).
+   En tema claro blanco puro se pierde sobre el crema, así que allí va gris
+   pizarra; en oscuro, blanco puro como el original. */
+/* 30-nov-2026: de position:absolute+z-index:50 a FIXED con z-index casi al
+   tope del navegador. Antes los copos quedaban debajo del splash y del mapa
+   y no se veían NUNCA en pantalla (solo existían en el DOM). Al ir fijos al
+   viewport caen por delante de todo, splash incluido, y no ocupan scroll. */
 .festijo-nieve{
-  position:absolute; inset:-140px 0 0 0;
-  background-image:
-    radial-gradient(circle, rgba(148,163,184,0.75) 1.4px, transparent 1.7px),
-    radial-gradient(circle, rgba(148,163,184,0.5) 1.1px, transparent 1.4px);
-  background-size:120px 120px, 70px 70px;
-  animation:festijo-nieve-cae 34s linear infinite;
+  position:fixed;
+  top:0; left:0;
+  width:100%; height:100%;
+  pointer-events:none;
+  z-index:2147483000;
+  overflow:hidden;
 }
-[data-theme="dark"] .festijo-nieve{
-  background-image:
-    radial-gradient(circle, rgba(255,255,255,0.9) 1.4px, transparent 1.7px),
-    radial-gradient(circle, rgba(255,255,255,0.55) 1.1px, transparent 1.4px);
+.festijo-copo{
+  position:absolute;
+  top:-10px;
+  color:#94a3b8;
+  font-family:Arial, sans-serif;
+  animation:festijo-nieve-cae linear infinite;
 }
+.festijo-copo::before{
+  content:'❅';
+}
+[data-theme="dark"] .festijo-copo{ color:#fff; }
 @keyframes festijo-nieve-cae{
-  from{ background-position:0 -120px, 0 -70px; }
-  to{ background-position:0 120px, 35px 70px; }
+  0%{ transform:translateY(-10px) rotate(0deg); opacity:1; }
+  100%{ transform:translateY(100vh) rotate(360deg); opacity:0; }
 }
 
-/* Bolas colgando del borde superior: columpio suave */
-.festijo-bola{ top:0; transform-origin:12px 0; }
-.festijo-b1{ left:12%; animation:festijo-columpio 6s ease-in-out infinite alternate; }
-.festijo-b2{ left:46%; animation:festijo-columpio 7.5s ease-in-out infinite alternate; animation-delay:-3s; }
-.festijo-b3{ left:72%; animation:festijo-columpio 5.4s ease-in-out infinite alternate; animation-delay:-1.5s; }
-@keyframes festijo-columpio{
-  from{ transform:rotate(-4deg); }
-  to{ transform:rotate(4deg); }
+/* Respeta a quien pide menos movimiento: sin animación, sin copos. */
+@media (prefers-reduced-motion: reduce){
+  .festijo-copo{ animation:none; display:none; }
 }
 
-.festijo-gorropapa{ top:0; right:10px; }
-.festijo-nieve-muneco{ left:16px; bottom:12px; }
-.festijo-regalo{ right:16px; bottom:12px; }
+/* Diferentes velocidades y tamaños para dar naturalidad (valores originales) */
+.festijo-copo:nth-child(1){ left:10%; animation-duration:5s; font-size:14px; }
+.festijo-copo:nth-child(2){ left:25%; animation-duration:7s; font-size:20px; opacity:0.7; }
+.festijo-copo:nth-child(3){ left:40%; animation-duration:4s; font-size:12px; }
+.festijo-copo:nth-child(4){ left:55%; animation-duration:8s; font-size:24px; opacity:0.5; }
+.festijo-copo:nth-child(5){ left:70%; animation-duration:6s; font-size:16px; }
+.festijo-copo:nth-child(6){ left:85%; animation-duration:9s; font-size:18px; opacity:0.6; }
+.festijo-copo:nth-child(7){ left:95%; animation-duration:5s; font-size:12px; }
+
+/* Cada bola va CLAVADA a la línea verde del header con superglú:
+   position:fixed en el viewport, jamás se mueve al scrollear ni con el
+   ratón. (30-nov-2026, 3º: antes se pusieron absolute y se movían con la
+   página; el jefe quiere superglú. La capa #festijo-decor es absolute para
+   la página, pero sin transform ni contain, así el fixed de dentro sigue
+   siendo relativo al viewport.) */
+.festijo-bola{
+  position:fixed !important; top:var(--festijo-linea, 42px) !important; left:0; z-index:9999;
+  /* CLAVADAS: ni animación, ni transición, ni scroll: el punto de anclaje
+     no cambia nunca. --festijo-linea la mide JS con la altura real del
+     .topbar (sticky top:0, así que su borde inferior es coordenada de
+     viewport y coincide siempre). */
+  animation:none !important; transition:none !important; will-change:auto;
+  pointer-events:none; /* deja pasar el clic al mapa de debajo */
+  /* Colgar DE la línea, no encima de ella: solo se centra horizontalmente
+     (-50%), el hilo nace en la línea y la bola cuelga hacia abajo. */
+  transform:translate(-50%, 0) !important;
+  display:flex; flex-direction:column; align-items:center;
+  --aro:26px; --hilo:12px;
+}
+/* 30-nov-2026 (3º): en el SPLASH solo nieva. Mientras la puerta de idiomas
+   o el intro están en pantalla, las bolas NO se pintan; aparecen al entrar
+   a la página. */
+html.manolito-idioma-pendiente .festijo-bola,
+body.manolito-splash-activo .festijo-bola{ display:none !important; }
+.festijo-bola-aro{ margin-bottom:0; }
+
+/* 8 bolas repartidas de extremo a extremo sobre esa línea, pequeñas
+   (18px) y separadas entre sí para que no tapen las cabeceras: la zona
+   central (40–60%) se deja libre, donde va el texto de la bajada, y se
+   evita el extremo derecho ocupado por los botones y el gorro. */
+.festijo-b1{ left:7%; }
+.festijo-b2{ left:15%; }
+.festijo-b3{ left:23%; }
+.festijo-b4{ left:31%; }
+.festijo-b5{ left:69%; }
+.festijo-b6{ left:77%; }
+.festijo-b7{ left:85%; }
+.festijo-b8{ left:93%; }
+
+/* Estructura de las 8 bolas oficiales de Manolito (30-nov-2026):
+   EXACTA a la maqueta enviada por el jefe (ornament → string →
+   ornament-frame → svg), solo se ajusta el TAMAÑO por CSS.
+   Ni la forma, ni los colores, ni los gradientes se tocan.
+   El hilo ahora queda ENCIMA del aro (las bolas se apoyan abajo, el hilo
+   sube de ellas), fino y corto para que no tape nada del mapa. */
+.festijo-bola-hilo{
+  width:1px; height:var(--hilo, 11px);
+  background:rgba(255,255,255,0.55);
+  margin:0 auto -2px;
+  order:-1; /* el hilo va ENCIMA del aro (antes estaba detrás) */
+}
+.festijo-bola-aro{
+  width:var(--aro, 22px); height:var(--aro, 22px);
+  border-radius:50%;
+  display:flex; justify-content:center; align-items:center;
+  animation:none !important; transition:none !important;
+  border:1px solid rgba(255,255,255,0.45); /* aro fino, como la maqueta */
+  /* 30-nov-2026: solo el brillo (reflejo de luz + halo), sin animación */
+  box-shadow:0 1px 3px rgba(0,0,0,0.55),
+             inset -2px -3px 5px rgba(0,0,0,0.35),
+             inset 2px 2px 4px rgba(255,255,255,0.55),
+             0 0 10px rgba(255,255,240,0.55),
+             0 0 18px rgba(255,214,10,0.22);
+}
+/* LÍNEA RECTA PERFECTA (30-nov-2026, 4º): TODAS las bolas llevan el mismo
+   aro (26px) y el mismo hilo (12px). Con tamaños distintos cada una
+   colgaba a distinta profundidad y parecían desperdigadas sin línea; al
+   clavarlas todas iguales cuelgan de la MISMA línea recta del header,
+   como las quiere el jefe. Solo cambia el reparto horizontal (left). */
+
+/* 30-nov-2026: 4 BOLAS PREMIUM ADICIONALES (b9..b12). Misma estructura,
+   mismas clases, mismo anclaje fixed a la línea verde. Aspecto "premium"
+   del HTML enviado por el jefe: aro dorado fino (D4AF37), fondo granate
+   oscuro, glow dorado. Tamaño MODERADO: un pelín mayores que las oficiales
+   para destacar (oficiales 21-30px, premium 32-36px), no gigantes como antes
+   (que desbordaban la línea). SIN animación: el jefe quiere TODAS las bolas
+   clavadas a la línea verde, ninguna se mueve con el scroll ni con swing. */
+/* BOLAS PREMIUM — Tamaño proporcionado (32-36px), golden border, fondo
+   granate oscuro, glow dorado. CLAVADAS: position:fixed como el resto, sin
+   animation ni transition ni swing. Lo único que las distingue visualmente
+   de las oficiales es el color del aro y el fondo granate, no el tamaño. */
+.festijo-b9 { left:3%; }
+.festijo-b10{ left:27%; }
+.festijo-b11{ left:73%; }
+.festijo-b12{ left:97%; }
+.fila-9, .fila-10, .fila-11, .fila-12{
+  background:radial-gradient(circle at 30% 25%, rgba(140,40,40,0.95), rgba(20,5,5,0.98)) !important;
+  border:2px solid #D4AF37 !important;
+  box-shadow:inset 0 0 10px rgba(255,255,255,0.25),
+             inset -3px -3px 8px rgba(0,0,0,0.85),
+             0 3px 8px rgba(0,0,0,0.6),
+             0 0 16px rgba(212,175,55,0.7),
+             0 0 28px rgba(212,175,55,0.35) !important;
+  /* CLAVADAS: ni animation, ni transition, ni movimiento. Lo único distinto
+     es el color, no el comportamiento. */
+  animation:none !important; transition:none !important;
+  transform:none !important;
+}
+/* Brillo extra al logo de las bolas premium */
+.fila-9 .svg-logo-shape, .fila-10 .svg-logo-shape,
+.fila-11 .svg-logo-shape, .fila-12 .svg-logo-shape{
+  filter:drop-shadow(0 0 6px rgba(212,175,55,0.9)) !important;
+}
+/* Hilo dorado para las bolas premium */
+.festijo-b9 .festijo-bola-hilo, .festijo-b10 .festijo-bola-hilo,
+.festijo-b11 .festijo-bola-hilo, .festijo-b12 .festijo-bola-hilo{
+  background:linear-gradient(to bottom, #D4AF37, #8b6914) !important;
+  width:2px !important;
+  height:var(--hilo) !important;
+  box-shadow:0 0 4px rgba(212,175,55,0.6) !important;
+}
+/* Fondo del aro: por defecto el de la fila 1; cada fila su gradiente.
+   Mismos 8 gradientes radiales de la maqueta oficial, sin retocar. */
+.festijo-bola-aro{ background:radial-gradient(circle at 30% 30%, #cc0000, #660000); }
+.fila-2{ background:radial-gradient(circle at 30% 30%, #1e5631, #0a2a12); }
+.fila-3{ background:radial-gradient(circle at 30% 30%, #d4af37, #8b6914); }
+.fila-4{ background:radial-gradient(circle at 30% 30%, #e0e0e0, #888888); }
+.fila-5{ background:radial-gradient(circle at 30% 30%, #191970, #000033); }
+.fila-6{ background:radial-gradient(circle at 30% 30%, #800020, #3d000f); }
+.fila-7{ background:radial-gradient(circle at 30% 30%, #228b22, #0b3b0b); }
+.fila-8{ background:radial-gradient(circle at 30% 30%, #cd7f32, #6b3e11); }
+/* El dibujo del logo ocupa el 70% del aro, igual que la maqueta */
+.festijo-bola-aro .svg-logo-shape{
+  width:70%; height:70%;
+  filter:drop-shadow(0 0 5px rgba(255,255,255,0.4));
+}
+/* Colores EXACTOS del SVG original de Manolito */
+.svg-shield{ fill:rgba(255,42,75,0.15); stroke:#ff2a4b; stroke-width:8; stroke-linejoin:round; }
+.svg-circle{ fill:none; stroke:#ffcc00; stroke-width:8; }
+.svg-infinity{ fill:none; stroke:#ff2a4b; stroke-width:8; stroke-linecap:round; stroke-linejoin:round; }
+.svg-waves{ fill:none; stroke:#00e5ff; stroke-width:6; stroke-linecap:round; }
+
+@media (max-width:640px){
+  /* en móvil la topbar es más alta (se apilan los botones): la línea
+     baja con ella y las bolas se hacen todavía más discretas */
+  /* en móvil sigue el mismo reparto de tamaños, solo reducido un 25% */
+  .festijo-bola{ width:18px; top:var(--festijo-linea, 60px); } /* móvil: la línea se mide con la topbar real; 60px solo si JS no la pusiera */
+  .festijo-bola{ --aro:20px; --hilo:10px; } /* móvil: todas iguales, misma línea recta, solo más pequeñas */
+  .festijo-bola-hilo{ height:calc(var(--hilo, 10px) * .9); }
+  .festijo-b1{ left:6%; } .festijo-b2{ left:15%; } .festijo-b3{ left:24%; }
+  .festijo-b4{ left:33%; } .festijo-b5{ left:67%; } .festijo-b6{ left:76%; }
+  .festijo-b7{ left:85%; } .festijo-b8{ left:94%; }
+  .festijo-b9 { left:42%; } .festijo-b10{ left:48%; }
+  .festijo-b11{ left:54%; } .festijo-b12{ left:58%; }
+}
+
+.festijo-gorropapa{ top:6px; right:8px; }
+.festijo-nieve-muneco{ left:16px; bottom:30px; }
+/* 30-nov-2026 (4º): el regalo sigue abajo a la derecha pero CORRIDO a la
+   izquierda del botón de chat de Manolit∞ (bottom:22px, right:22px, ~90px):
+   queda en la esquina sin tapar ni quedar tapado por el chat. */
+.festijo-regalo{ right:118px; bottom:30px; }
 @media (max-width:640px){
   .festijo-nieve-muneco, .festijo-regalo{ width:48px; height:auto; }
 }

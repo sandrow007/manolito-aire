@@ -188,11 +188,11 @@
 <noscript><link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"></noscript>
 <!-- Ambientes automáticos por fecha (sep-2026): Semana Santa, Día del
      Clima, Orgullo, Halloween... Los días normales no cambian nada. -->
-<link rel="stylesheet" href="css/ambientes.css?v=gorro-navidad-20261101-a">
+<link rel="stylesheet" href="css/ambientes.css?v=bolas17-regalo-chat-20261130l">
 <!-- Va SIN defer y en el <head>: es diminuto, no usa el DOM y así el
      ambiente se aplica antes del primer pintado (sin destello de la
      paleta normal al cargar un día señalado). -->
-<script src="js/ambientes.js"></script>
+<script src="js/ambientes.js?v=bolas17-regalo-chat-20261130l"></script>
 <script>
   (function () {
     const LANG_RTL = { ar: true };
@@ -479,11 +479,8 @@
   <div class="idioma-inicio-card" role="dialog" aria-modal="true" aria-labelledby="idiomaInicioTitulo">
     <p class="idioma-inicio-titulo" id="idiomaInicioTitulo">Elige tu idioma</p>
     <p class="idioma-inicio-sub">Selecciona el idioma para arrancar la web.</p>
-    <!-- Logo de la decoración del index (symbol #manolitSideArtwork): el
-         escudo con sol, infinito y olas MÁS sus sombras de colores
-         proyectadas ENTERAS (el viewBox cubre la ilustración completa,
-         nada cortado). Se reutiliza tal cual, sin redibujar nada. -->
-    <svg class="idioma-inicio-logo" viewBox="0 140 650 370" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><use href="#manolitSideArtwork" width="600" height="600"/></svg>
+    <!-- Logo original de Manolit con gorro navideño sobre la punta del escudo. -->
+    <svg class="idioma-inicio-logo" viewBox="0 120 650 390" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><use href="#manolitSideArtwork" width="600" height="600"/><g class="idioma-inicio-gorro-navidad" aria-hidden="true"><path d="M264 165 C264 148 277 132 294 127 C311 122 329 133 334 148 C336 154 333 160 329 165 L264 165Z" fill="#C41E3A" stroke="#8F1028" stroke-width="3"/><path d="M259 160 Q296 168 336 158 L338 170 Q296 181 257 173Z" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/><circle cx="332" cy="139" r="8" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/></g></svg>
     <div class="idioma-inicio-grid" role="group" aria-label="Selector inicial de idioma">
       <button type="button" class="idioma-inicio-btn" data-lang="es">Español</button>
       <button type="button" class="idioma-inicio-btn" data-lang="ca">Català</button>
@@ -1505,20 +1502,20 @@
      la altura de la portada y se desplazan con el contenido al hacer scroll. -->
 <div class="manolit-side-rails" aria-hidden="true">
   <aside class="manolit-side-rail manolit-side-rail-left">
-    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /></svg>
-    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /></svg>
-    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /></svg>
-    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /></svg>
-    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /></svg>
-    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /></svg>
+    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /><g class="manolit-side-hat" aria-hidden="true"><path d="M260 62 C266 42 281 28 299 26 C317 24 331 36 336 52 C339 60 337 65 333 69 L260 62Z" fill="#C41E3A" stroke="#8F1028" stroke-width="3"/><path d="M256 60 Q296 68 338 59 L340 72 Q297 83 254 73Z" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/><circle cx="335" cy="39" r="8" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/></g></svg>
+    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /><g class="manolit-side-hat" aria-hidden="true"><path d="M260 62 C266 42 281 28 299 26 C317 24 331 36 336 52 C339 60 337 65 333 69 L260 62Z" fill="#C41E3A" stroke="#8F1028" stroke-width="3"/><path d="M256 60 Q296 68 338 59 L340 72 Q297 83 254 73Z" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/><circle cx="335" cy="39" r="8" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/></g></svg>
+    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /><g class="manolit-side-hat" aria-hidden="true"><path d="M260 62 C266 42 281 28 299 26 C317 24 331 36 336 52 C339 60 337 65 333 69 L260 62Z" fill="#C41E3A" stroke="#8F1028" stroke-width="3"/><path d="M256 60 Q296 68 338 59 L340 72 Q297 83 254 73Z" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/><circle cx="335" cy="39" r="8" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/></g></svg>
+    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /><g class="manolit-side-hat" aria-hidden="true"><path d="M260 62 C266 42 281 28 299 26 C317 24 331 36 336 52 C339 60 337 65 333 69 L260 62Z" fill="#C41E3A" stroke="#8F1028" stroke-width="3"/><path d="M256 60 Q296 68 338 59 L340 72 Q297 83 254 73Z" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/><circle cx="335" cy="39" r="8" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/></g></svg>
+    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /><g class="manolit-side-hat" aria-hidden="true"><path d="M260 62 C266 42 281 28 299 26 C317 24 331 36 336 52 C339 60 337 65 333 69 L260 62Z" fill="#C41E3A" stroke="#8F1028" stroke-width="3"/><path d="M256 60 Q296 68 338 59 L340 72 Q297 83 254 73Z" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/><circle cx="335" cy="39" r="8" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/></g></svg>
+    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /><g class="manolit-side-hat" aria-hidden="true"><path d="M260 62 C266 42 281 28 299 26 C317 24 331 36 336 52 C339 60 337 65 333 69 L260 62Z" fill="#C41E3A" stroke="#8F1028" stroke-width="3"/><path d="M256 60 Q296 68 338 59 L340 72 Q297 83 254 73Z" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/><circle cx="335" cy="39" r="8" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/></g></svg>
   </aside>
   <aside class="manolit-side-rail manolit-side-rail-right">
-    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /></svg>
-    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /></svg>
-    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /></svg>
-    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /></svg>
-    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /></svg>
-    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /></svg>
+    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /><g class="manolit-side-hat" aria-hidden="true"><path d="M260 62 C266 42 281 28 299 26 C317 24 331 36 336 52 C339 60 337 65 333 69 L260 62Z" fill="#C41E3A" stroke="#8F1028" stroke-width="3"/><path d="M256 60 Q296 68 338 59 L340 72 Q297 83 254 73Z" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/><circle cx="335" cy="39" r="8" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/></g></svg>
+    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /><g class="manolit-side-hat" aria-hidden="true"><path d="M260 62 C266 42 281 28 299 26 C317 24 331 36 336 52 C339 60 337 65 333 69 L260 62Z" fill="#C41E3A" stroke="#8F1028" stroke-width="3"/><path d="M256 60 Q296 68 338 59 L340 72 Q297 83 254 73Z" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/><circle cx="335" cy="39" r="8" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/></g></svg>
+    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /><g class="manolit-side-hat" aria-hidden="true"><path d="M260 62 C266 42 281 28 299 26 C317 24 331 36 336 52 C339 60 337 65 333 69 L260 62Z" fill="#C41E3A" stroke="#8F1028" stroke-width="3"/><path d="M256 60 Q296 68 338 59 L340 72 Q297 83 254 73Z" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/><circle cx="335" cy="39" r="8" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/></g></svg>
+    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /><g class="manolit-side-hat" aria-hidden="true"><path d="M260 62 C266 42 281 28 299 26 C317 24 331 36 336 52 C339 60 337 65 333 69 L260 62Z" fill="#C41E3A" stroke="#8F1028" stroke-width="3"/><path d="M256 60 Q296 68 338 59 L340 72 Q297 83 254 73Z" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/><circle cx="335" cy="39" r="8" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/></g></svg>
+    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /><g class="manolit-side-hat" aria-hidden="true"><path d="M260 62 C266 42 281 28 299 26 C317 24 331 36 336 52 C339 60 337 65 333 69 L260 62Z" fill="#C41E3A" stroke="#8F1028" stroke-width="3"/><path d="M256 60 Q296 68 338 59 L340 72 Q297 83 254 73Z" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/><circle cx="335" cy="39" r="8" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/></g></svg>
+    <svg class="manolit-side-logo" viewBox="135 0 330 600"><use href="#manolitSideArtwork" width="600" height="600" transform="translate(-195 -220) scale(1.65)" /><g class="manolit-side-hat" aria-hidden="true"><path d="M260 62 C266 42 281 28 299 26 C317 24 331 36 336 52 C339 60 337 65 333 69 L260 62Z" fill="#C41E3A" stroke="#8F1028" stroke-width="3"/><path d="M256 60 Q296 68 338 59 L340 72 Q297 83 254 73Z" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/><circle cx="335" cy="39" r="8" fill="#FFF" stroke="#D9DEE4" stroke-width="3"/></g></svg>
   </aside>
 </div>
 <section class="map-section" id="main-content" tabindex="-1" aria-labelledby="rsRouteMapTitle">
@@ -3139,7 +3136,7 @@
         .then(() =>
           // EZ-TREE (nov-2026, ADITIVO): coníferas/frondosas procedurales.
           // Módulo aparte: si falla, SOLO él falla y la cadena sigue.
-          cargarScript('js/arboles-ez-3d.js?v=navidad-elegante-20261130')
+          cargarScript('js/arboles-ez-3d.js?v=bolas3d-oficiales-20261130')
             .catch((err) => console.error('Árboles EZ-TREE no cargados (el resto sigue igual):', err))
         )
         .then(() => cargarScript('js/irradiacion-solar.js?v=tema-mapa-independiente-20261128'))

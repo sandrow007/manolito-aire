@@ -14,7 +14,7 @@
    - 23-24 jun .... San Juan (hogueras)
    - resto de junio . Orgullo
    - 31 oct ........ Halloween (con decoración festiva, solo la noche del 31)
-   - 30 nov-15 ene  Navidad (con decoración festiva; el 31 dic anuncia el
+   - 30 nov-15 ene  navidad (con decoración festiva; el 31 dic anuncia el
      cambio de año; el 1 ene manda el ambiente anonuevo y del 2 al 15 ene
      vuelve la piel de Navidad hasta despedirse)
    ============================================================ */
@@ -167,6 +167,44 @@
   //   3) Con prefers-reduced-motion TODO queda estático: ni un frame animado.
   //   4) pointer-events:none y aria-hidden: no estorban ni a ratón ni a lector
   //      de pantalla. Nada se guarda ni se repite: fuera de fecha no se crea.
+  // Constructor de las bolas oficiales de Manolito. MISMA forma, MISMO
+  // viewBox, MISMOS colores que el archivo enviado por el jefe: solo se
+  // posiciona con .festijo-bola y el tamaño lo da el CSS (65px de aro,
+  // SVG al 70%), idéntico al original.
+  function bolaHTML(n, fila, viewBox, contenido) {
+    var num = fila.replace('row-','');
+    return '<div class="festijo-bola festijo-b' + num + '" aria-hidden="true">' +
+           '<div class="festijo-bola-hilo"></div>' +
+           '<div class="festijo-bola-aro fila-' + num + '">' +
+           '<svg class="svg-logo-shape" viewBox="' + viewBox + '">' + contenido + '</svg>' +
+           '</div></div>';
+  }
+
+  // 30-nov-2026 (2º): INTERRUPTOR DE LAS BOLAS ENCENDIDO de nuevo. El jefe
+  // pidió devolverlas ANCLADAS a la línea verde del header: position:fixed,
+  // no bajan con el scroll, no se mueven y no desaparecen nunca. Así las 12
+  // bolas (8 oficiales + 4 premium) vuelven a pintarse tal y como quedaron.
+  var BOLAS_ACTIVA = true;
+
+  // Bloque de bolas separado del texto de la decoración: así el apagado
+  // es real (deja de concatenarse) y no depende de un regex sobre HTML
+  // ya renderizado (el fallo que las hizo reaparecer).
+  var BOLAS_HTML =
+    // 8 adornos oficiales de Manolito: los 4 símbolos del logo x 2 vueltas.
+    bolaHTML('1','row-1','30 30 140 260','<path class="svg-shield" d="M 100,30 C 30,110 30,210 100,290 C 170,210 170,110 100,30 Z"/>') +
+    bolaHTML('2','row-2','45 95 110 110','<circle class="svg-circle" cx="100" cy="150" r="45"/>') +
+    bolaHTML('3','row-3','65 110 70 70','<path class="svg-infinity" d="M 100,146 C 75,121 75,171 100,146 C 125,121 125,171 100,146 Z"/>') +
+    bolaHTML('4','row-4','50 140 100 50','<path class="svg-waves" d="M 60,165 Q 80,155 100,165 T 140,165"/><path class="svg-waves" d="M 65,175 Q 82.5,167 100,175 T 135,175"/>') +
+    bolaHTML('5','row-5','30 30 140 260','<path class="svg-shield" d="M 100,30 C 30,110 30,210 100,290 C 170,210 170,110 100,30 Z"/>') +
+    bolaHTML('6','row-6','45 95 110 110','<circle class="svg-circle" cx="100" cy="150" r="45"/>') +
+    bolaHTML('7','row-7','65 110 70 70','<path class="svg-infinity" d="M 100,146 C 75,121 75,171 100,146 C 125,121 125,171 100,146 Z"/>') +
+    bolaHTML('8','row-8','50 140 100 50','<path class="svg-waves" d="M 60,165 Q 80,155 100,165 T 140,165"/><path class="svg-waves" d="M 65,175 Q 82.5,167 100,175 T 135,175"/>') +
+    // 4 bolas premium adicionales (aro dorado, fondo granate, glow).
+    bolaHTML('9','row-9','30 30 140 260','<path class="svg-shield" d="M 100,30 C 30,110 30,210 100,290 C 170,210 170,110 100,30 Z"/>') +
+    bolaHTML('10','row-10','45 95 110 110','<circle class="svg-circle" cx="100" cy="150" r="45"/>') +
+    bolaHTML('11','row-11','65 110 70 70','<path class="svg-infinity" d="M 100,146 C 75,121 75,171 100,146 C 125,121 125,171 100,146 Z"/>') +
+    bolaHTML('12','row-12','50 140 100 50','<path class="svg-waves" d="M 60,165 Q 80,155 100,165 T 140,165"/><path class="svg-waves" d="M 65,175 Q 82.5,167 100,175 T 135,175"/>');
+
   var DECORACIONES = {
     halloween:
       // Telarañas en las dos esquinas superiores
@@ -193,14 +231,20 @@
       // Monstruito asomando abajo a la derecha
       '<svg class="festijo-fig festijo-monstruo" viewBox="0 0 56 52" width="66" height="62" aria-hidden="true"><path d="M12 22 L7 8 L19 17 Z M44 22 L49 8 L37 17 Z" fill="#16a34a"/><path d="M6 52 Q4 20 28 20 Q52 20 50 52 Z" fill="#16a34a"/><circle cx="20" cy="34" r="6.5" fill="#f8fafc"/><circle cx="36" cy="34" r="6.5" fill="#f8fafc"/><circle cx="21.5" cy="35" r="3" fill="#14532d"/><circle cx="34.5" cy="35" r="3" fill="#14532d"/><path d="M22 44 L34 44 L28 49 Z" fill="#f8fafc"/></svg>',
     navidad:
-      // Nieve cayendo (dos capas de puntos que se desplazan lentas)
-      '<div class="festijo-nieve" aria-hidden="true"></div>' +
-      // Bolas colgando del borde superior (columpio suave)
-      '<svg class="festijo-fig festijo-bola festijo-b1" viewBox="0 0 24 42" width="22" height="40" aria-hidden="true"><line x1="12" y1="0" x2="12" y2="13" stroke="#94a3b8" stroke-width="1.4"/><circle cx="12" cy="15" r="2.6" fill="#eab308"/><circle cx="12" cy="27" r="11" fill="#dc2626"/><circle cx="8" cy="23" r="2.4" fill="#fca5a5" opacity="0.85"/></svg>' +
-      '<svg class="festijo-fig festijo-bola festijo-b2" viewBox="0 0 24 42" width="26" height="46" aria-hidden="true"><line x1="12" y1="0" x2="12" y2="13" stroke="#94a3b8" stroke-width="1.4"/><circle cx="12" cy="15" r="2.6" fill="#eab308"/><circle cx="12" cy="27" r="11" fill="#166534"/><circle cx="8" cy="23" r="2.4" fill="#86efac" opacity="0.85"/></svg>' +
-      '<svg class="festijo-fig festijo-bola festijo-b3" viewBox="0 0 24 42" width="20" height="36" aria-hidden="true"><line x1="12" y1="0" x2="12" y2="13" stroke="#94a3b8" stroke-width="1.4"/><circle cx="12" cy="15" r="2.6" fill="#eab308"/><circle cx="12" cy="27" r="11" fill="#0e7490"/><circle cx="8" cy="23" r="2.4" fill="#a5f3fc" opacity="0.85"/></svg>' +
-      // Gorro de Papá Noel arriba a la derecha
-      '<svg class="festijo-fig festijo-gorropapa" viewBox="0 0 92 70" width="88" height="66" aria-hidden="true"><path d="M8 54 Q10 18 46 10 Q88 4 84 36 Q82 46 73 42 Q62 36 58 46 Q42 60 8 54 Z" fill="#dc2626"/><ellipse cx="32" cy="54" rx="27" ry="10" fill="#f8fafc"/><circle cx="80" cy="38" r="7.5" fill="#f8fafc"/></svg>' +
+      // Nieve cayendo: 9 copos individuales '❅'.
+      // 30-nov-2026: la NIEVE SE QUEDA (el jefe no pidió quitarla); solo se
+      // guardan las bolas. Si BOLAS_ACTIVA es false se omite el bloque de
+      // bolas de abajo (véase el filtro en ponerFestejo).
+      '<div class="festijo-nieve" aria-hidden="true">' +
+        '<div class="festijo-copo"></div>'.repeat(9) +
+      '</div>' +
+      // 30-nov-2026: las 12 bolas (8 oficiales + 4 premium) viven ahora en
+      // la variable BOLAS_HTML de arriba; se pintan o no según BOLAS_ACTIVA
+      // (véase ponerFestejo). Aquí ya no se escriben.
+      // Gorro de Papá Noel: abajo a la derecha, pegado a la esquina y lejos
+      // de la línea del encabezado, para que no tape ni el título ni el
+      // mapa (30-nov-2026).
+      '<svg class="festijo-fig festijo-gorropapa" viewBox="0 0 92 70" width="58" height="44" aria-hidden="true"><path d="M8 54 Q10 18 46 10 Q88 4 84 36 Q82 46 73 42 Q62 36 58 46 Q42 60 8 54 Z" fill="#dc2626"/><ellipse cx="32" cy="54" rx="27" ry="10" fill="#f8fafc"/><circle cx="80" cy="38" r="7.5" fill="#f8fafc"/></svg>' +
       // Muñeco de nieve abajo a la izquierda
       '<svg class="festijo-fig festijo-nieve-muneco" viewBox="0 0 64 88" width="66" height="90" aria-hidden="true"><circle cx="32" cy="62" r="21" fill="#f8fafc"/><circle cx="32" cy="32" r="14" fill="#f8fafc"/><circle cx="27" cy="29" r="2" fill="#0f172a"/><circle cx="37" cy="29" r="2" fill="#0f172a"/><path d="M32 33 L39 36 L32 38 Z" fill="#ea580c"/><circle cx="32" cy="58" r="2" fill="#0f172a"/><circle cx="32" cy="66" r="2" fill="#0f172a"/><rect x="22" y="8" width="20" height="11" rx="2" fill="#14532d"/><rect x="16" y="18" width="32" height="5" rx="2" fill="#14532d"/><rect x="18" y="44" width="28" height="7" rx="3" fill="#dc2626"/></svg>' +
       // Regalo abajo a la derecha
@@ -208,13 +252,19 @@
   };
 
   function ponerFestejo() {
-    if (!DECORACIONES[ambiente]) return;
+    // 30-nov-2026 (2º): BOLAS DE VUELTA. El jefe pidió que regresen ANCLADAS
+    // a la línea verde del header: position:fixed, no bajan con el scroll,
+    // no se mueven con el ratón y no desaparecen. Las 12 (8 oficiales + 4
+    // premium) se concatenan al festejo de Navidad cuando BOLAS_ACTIVA es true.
+    var html = DECORACIONES[ambiente];
+    if (!html) return;
+    if (BOLAS_ACTIVA) html += BOLAS_HTML;
     if (document.getElementById('festijo-decor')) return; // doble carga: jamás
     var decor = document.createElement('div');
     decor.id = 'festijo-decor';
     decor.className = 'festijo-' + ambiente;
     decor.setAttribute('aria-hidden', 'true');
-    decor.innerHTML = DECORACIONES[ambiente];
+    decor.innerHTML = html;
     document.body.appendChild(decor);
   }
   if (document.readyState === 'loading') {
@@ -439,4 +489,34 @@
     // volvemos a poner la version del Sabado de la Salud en el idioma nuevo.
     document.addEventListener('langChanged', ponerTitulosSalud);
   }
+
+  // 30-nov-2026: LA LÍNEA VERDE DE VERDAD. Antes las bolas iban a
+  // top:42px a ojo y el header real mide más (su padding y su contenido
+  // suman ~90-100px), así que las bolas quedaban flotando en mitad de la
+  // banda y "bajaban" al hacer scroll solo porque nunca estuvieron en la
+  // línea. Ahora se mide la altura REAL del .topbar y se clava la línea
+  // en su borde inferior con la variable CSS --festijo-linea; se
+  // recalcula al redimensionar y al cambiar el tamaño de fuente.
+  // (30-nov-2026, 3º) Las bolas van position:fixed CLAVADAS al viewport en
+  // la línea (superglú: no se mueven al scrollear ni con el ratón). La
+  // topbar es sticky top:0, así que rect.bottom es coordenada de viewport y
+  // coincide siempre con el borde inferior del header.
+  function clavarLineaFestejos() {
+    var cabecera = document.querySelector('header.topbar');
+    if (!cabecera) return;
+    var bordeInferior = cabecera.getBoundingClientRect().bottom;
+    document.documentElement.style.setProperty('--festijo-linea', bordeInferior + 'px');
+  }
+  // corre siempre: si no hay decoración puesta, la variable CSS no la
+  // usa nadie y no afecta a nada.
+  function arrancarLinea() {
+    clavarLineaFestejos();
+    window.addEventListener('resize', clavarLineaFestejos);
+    window.addEventListener('load', clavarLineaFestejos);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(clavarLineaFestejos).catch(function () { });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancarLinea);
+  else arrancarLinea();
 })();

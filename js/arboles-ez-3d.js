@@ -536,18 +536,31 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
         [0xfff2d0, 0xffe6a8, 0xffd24a, 0xfff8e8],
         [0xfff2d0, 0xffd24a, 0xb8912f, 0xfff8e8],
       ];
-      var paletaBolas = [
-        [0xd4af37, 0x8c1d18, 0xffe6a8, 0xd4af37],
-        [0xd4af37, 0x8c1d18, 0x2e5339, 0xffe6a8],
-      ];
       var paleta = paletas[vIndice % paletas.length];
+      // BOLAS OFICIALES DE MANOLITO (30-nov-2026,): la
+      // MISMA decoración de la maqueta — aro redondo con uno de los 8 fondos
+      // navideños y el dibujo del logo dentro — pero pequeña y clavada en el
+      // cono. Los 8 colores son exactamente los de la maqueta (fila 1 → fila 8).
+      var paletaBolas = [
+        0xcc0000, // fila 1 · rojo profundo
+        0x1e5631, // fila 2 · verde pino
+        0xd4af37, // fila 3 · dorado belén
+        0xe0e0e0, // fila 4 · plateado / blanco nieve
+        0x191970, // fila 5 · azul noche
+        0x800020, // fila 6 · borgoña
+        0x228b22, // fila 7 · verde bosque
+        0xcd7f32  // fila 8 · bronce
+      ];
+      // Trazos del logo (colores exactos del SVG original).
+      var cEscudo = new THREE.Color(0xff2a4b);
+      var cCirculo = new THREE.Color(0xffcc00);
+      var cInfinito = new THREE.Color(0xff2a4b);
+      var cOndas = new THREE.Color(0x00e5ff);
       var geos = [], cols = [];
       function colorAzar() {
         return new THREE.Color(paleta[Math.floor(rand() * paleta.length) % paleta.length]);
       }
-      function colorBola() {
-        return new THREE.Color(paletaBolas[vIndice % paletaBolas.length][Math.floor(rand() * 4) % 4]);
-      }
+
       // Guirnalda helicoidal fina y serena: luces PEQUEÑAS (cálidas), menos
       // y más espaciadas que antes — elegancia antes quecantidad.
       var vueltas = 5 + vIndice, totalLuces = 36;
@@ -560,20 +573,63 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
           Math.cos(ang) * rC, H * (0.10 + t * 0.88), Math.sin(ang) * rC));
         geos.push(gL); cols.push(colorAzar());
       }
-      // Bolas de adorno: pocas, sobrias (dorado/granate/abeto), sin brillo
-      // chillón. La estrella manda; las bolas acompañan.
-      var nBolas = 6 + vIndice;
-      for (var b = 0; b < nBolas; b++) {
-        var tB = 0.08 + rand(0.55, 0.02);
-        var angB = rand(Math.PI * 2, 0);
-        var rB = Math.max(0.2, R * (1 - tB) * 0.9);
-        var gB = new THREE.SphereGeometry(0.26 + rand(0.08, -0.06), 7, 5);
-        gB.applyMatrix4(new THREE.Matrix4().makeTranslation(
-          Math.cos(angB) * rB, H * (0.10 + tB * 0.88), Math.sin(angB) * rB));
-        geos.push(gB); cols.push(colorBola());
+      // BOLAS DE ADORNO (30-nov-2026, 3ª corrección): BOLAS 3D DE VERDAD.
+      // Antes eran discos planos (CircleGeometry) y desde el paseo virtual
+      // se veían como cartulinas amarillas flotando, cruzando el suelo y el
+      // tronco. Ahora cada bola es una ESFERA sólida (SphereGeometry) con uno
+      // de los 8 fondos oficiales de la maqueta (paletaBolas de arriba) y el
+      // símbolo del logo en relieve sobre la cara exterior. Opaque y con
+      // depthWrite: son objetos sólidos, no carteles; respetan el tronco,
+      // las ramas y el suelo.
+      // Reparto: 8 bolas, una de cada color, en altura a partes iguales
+      // (de abajo arriba) y alternando lado cada nivel (0°, 180°, 90°,
+      // 270°…), pegadas a la superficie del cono (radio del cono en t ×
+      // 1.02), tamaño pequeño y decreciente hacia arriba. FIJAS: salen del
+      // hash del ejemplar, no cambian ni se descuelgan al suelo.
+      var TOTAL_BOLAS = 8;
+      for (var b = 0; b < TOTAL_BOLAS; b++) {
+        var tb = 0.16 + 0.72 * (b / (TOTAL_BOLAS - 1));
+        var nivel = Math.floor(b / 2);
+        var lado = (b % 2);
+        var angB = nivel * (Math.PI / 2) + lado * Math.PI;
+        var rB = Math.max(0.08, R * (1 - tb) * 0.92 * 1.02);
+        var px = Math.cos(angB) * rB;
+        var py = H * (0.10 + tb * 0.88);
+        var pz = Math.sin(angB) * rB;
+        // Radio de la bola: pequeño y algo menor en las de arriba.
+        var rb = Math.max(0.055, (0.075 - 0.028 * tb) * Math.max(0.7, H / 12));
+        // 1) Esfera con el fondo navideño oficial de esa fila.
+        { var gBola = new THREE.SphereGeometry(rb, 12, 10);
+          gBola.translate(px, py, pz);
+          geos.push(gBola); cols.push(new THREE.Color(paletaBolas[b % 8])); }
+        // 2) Símbolo del logo en relieve sobre la cara exterior de la esfera
+        //    (los 4 tipos de la maqueta), mirando hacia fuera del cono.
+        var gLogo, cLogo;
+        switch (b % 4) {
+          case 0: // escudo
+            gLogo = new THREE.CircleGeometry(rb * 0.44, 3);
+            gLogo.rotateZ(Math.PI / 2); // un vértice hacia arriba
+            cLogo = cEscudo; break;
+          case 1: // círculo
+            gLogo = new THREE.RingGeometry(rb * 0.26, rb * 0.42, 14); cLogo = cCirculo; break;
+          case 2: // infinito (dos lóbulos)
+            gLogo = new THREE.TorusGeometry(rb * 0.26, rb * 0.06, 4, 10); cLogo = cInfinito; break;
+          default: // ondas
+            gLogo = new THREE.TorusGeometry(rb * 0.32, rb * 0.06, 4, 10, Math.PI * 1.2); cLogo = cOndas; break;
+        }
+        // Los símbolos se dibujan en el plano XY mirando a +Z; se giran para
+        // mirar radialmente hacia fuera del cono y se apoyan sobre la piel
+        // de la esfera (centro + normal·rb·1.02): pegados, sin z-fighting.
+        gLogo.rotateY(Math.PI / 2 - angB);
+        gLogo.translate(px + Math.cos(angB) * rb * 1.02, py, pz + Math.sin(angB) * rb * 1.02);
+        geos.push(gLogo); cols.push(cLogo);
       }
-      var matAdornos = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-      matAdornos.opacity = 0.95;
+      // Material SÓLIDO (opaque, con escritura de profundidad): las bolas son
+      // objetos 3D que ocultan y se ocultan; nada de cartulinas translúcidas
+      // por las que se ve el tronco ni que se pintan por encima del suelo.
+      var matAdornos = new THREE.MeshBasicMaterial({
+        vertexColors: true, toneMapped: false, side: THREE.FrontSide
+      });
       var meshAdornos = new THREE.InstancedMesh(fusionarDecor(geos, cols), matAdornos, MAX_ARBOL);
       meshAdornos.count = 0; meshAdornos.frustumCulled = false; meshAdornos.visible = false;
       scene.add(meshAdornos);

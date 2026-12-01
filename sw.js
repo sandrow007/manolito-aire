@@ -550,7 +550,14 @@
 // núcleo denso y borde difuminado. La fuente efectiva de Turf/Dijkstra se
 // conserva y coincide con la envolvente visible. Cambian shadows-route.js,
 // index.html (?v=) y esta versión para purgar las cachés.
-const VERSION = '2026-11-30-t-sombras-arboles-organicas'; // copas lobuladas, densidad por especie y proyección solar acotada
+// 2026-12-01-a: FIX decoración de Navidad de los pinos. La matriz de
+// instancia de los adornos no llevaba QUAT_UP (la rotación que pone de pie
+// al árbol), así que la guirnalda, las 8 bolas oficiales y la estrella
+// salían TUMBADAS y esparcidas por el suelo. Ahora usan la misma base del
+// árbol más su giro propio. Solo cambia js/arboles-ez-3d.js (más esta
+// versión y el ?v= de index.html para purgar la caché). Naranjo y albizia
+// intactos; ninguna otra especie lleva adornos, como siempre.
+const VERSION = '2026-12-01-a-decor-pinos-de-pie'; // adornos del pino de pie en su cono, no tirados por el suelo
 // 2026-11-19-h: ÁRBOLES EZ COMPLETOS Y BIEN DIBUJADOS.
 // (1) Mapa lleno: tope por vista 30 -> 200 y fuera el filtro de separación
 //     entre copas (solo se descartan nodos a <1,2 m, o sea duplicados).

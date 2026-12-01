@@ -1695,10 +1695,14 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
             var alturaD = arD.altura || EZ_ALTURAS[tipo];
             var sArbolD = Math.max(0.5, Math.min(1.25, Math.min(alturaD, (EZ_ALTURAS[tipo] || 10) * 1.25) / vf.alturaModelo));
             var giroD = hashCoords(arD.lon * 3.1, arD.lat * 7.7) * Math.PI * 2;
+            // FIX (01-dic-2026): la decoración salía TUMBADA y esparcida por
+            // el suelo porque su matriz de instancia no llevaba QUAT_UP, la
+            // rotación con la que tronco, hojas y frutos se ponen de pie.
+            // Misma base que el árbol (QUAT_UP) y encima su giro propio.
             TMP_Q1.setFromAxisAngle(TMP_AXIS_Y, giroD);
             m4.compose(
               TMP_V3.set(mcD.x - REF.x, mcD.y - REF.y, mcD.z - REF.z),
-              TMP_Q2.setFromAxisAngle(TMP_AXIS_Y, giroD),
+              TMP_Q2.copy(QUAT_UP).multiply(TMP_Q1),
               TMP_ESC.set(sD * sArbolD, sD * sArbolD, sD * sArbolD));
             decor.adornos.setMatrixAt(d2, m4);
             decor.estrella.setMatrixAt(d2, m4);

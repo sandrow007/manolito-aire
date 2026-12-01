@@ -79,6 +79,56 @@ export default {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
+    // Las vistas previas sociales no ejecutan JavaScript: generar OG por idioma
+    // en el Worker para que el enlace compartido muestre título/descripción bien.
+    if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html') && url.searchParams.has('lang')) {
+      const lang = url.searchParams.get('lang');
+      const ogLocales = { es: 'es_ES', ca: 'ca_ES', eu: 'eu_ES', gl: 'gl_ES', en: 'en_US', ka: 'ka_GE', ar: 'ar_AR' };
+      const ogDescriptions = {
+        es: 'App gratuita y universal para caminar por la sombra en cualquier ciudad con calor extremo. Sombra solar por horas, rutas frescas, fuentes de agua y aparcamiento. Nació en Sevilla, funciona en todo el mundo.',
+        ca: 'Aplicació gratuïta i universal per caminar per l’ombra a qualsevol ciutat amb calor extrema. Ombra solar per hores, rutes fresques, fonts d’aigua i aparcament. Nascuda a Sevilla, funciona arreu del món.',
+        eu: 'Doako aplikazio unibertsala bero handiko edozein hiritan itzalpean ibiltzeko. Orduko eguzki-itzalak, ibilbide freskoak, edateko ur-iturriak eta aparkalekua. Sevillan sortua, mundu osoan dabil.',
+        gl: 'Aplicación gratuíta e universal para camiñar pola sombra en calquera cidade con calor extrema. Sombras solares por horas, rutas frescas, fontes de auga e aparcadoiro. Naceu en Sevilla e funciona en todo o mundo.',
+        en: 'Free, universal app to walk in the shade in any hot city worldwide. Hourly sun shadows, coolest routes, drinking fountains and parking. Born in Seville, works worldwide.',
+        ka: 'უფასო, უნივერსალური აპლიკაცია ნებისმიერ ცხელ ქალაქში ჩრდილში სასეირნოდ. მზის საათობრივი ჩრდილები, გრილი მარშრუტები, სასმელი წყლის შადრევნები და პარკინგი. შეიქმნა სევილიაში და მუშაობს მთელ მსოფლიოში.',
+        ar: 'تطبيق مجاني وعالمي للمشي في الظل في أي مدينة شديدة الحرارة. ظلال الشمس حسب الساعة، ومسارات أبرد، ونوافير مياه للشرب ومواقف سيارات. انطلق من إشبيلية ويعمل حول العالم.'
+      };
+      if (ogDescriptions[lang]) {
+        const assetResponse = await env.ASSETS.fetch(new Request(new URL('/', url), request));
+        if (assetResponse.ok) {
+          let html = await assetResponse.text();
+          const escapeHtml = value => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+          const replaceMeta = (selector, content) => {
+            const escaped = escapeHtml(content);
+            const pattern = new RegExp(`(<meta\\s+${selector}\\s+content=")[^"]*(")`, 'i');
+            html = html.replace(pattern, `$1${escaped}$2`);
+          };
+          const titles = {
+            es: 'Rutas con sombra y aire en tiempo real | Manolit∞ Aire',
+            ca: 'Rutes amb ombra i aire en temps real | Manolit∞ Aire',
+            eu: 'Itzaleko ibilbideak eta airea zuzenekoz | Manolit∞ Aire',
+            gl: 'Rutas con sombra e aire en tempo real | Manolit∞ Aire',
+            en: 'Shade routes and live air quality | Manolit∞ Aire',
+            ka: 'ჩრდილიანი მარშრუტები და ჰაერი რეალურ დროში | Manolit∞ Aire',
+            ar: 'مسارات الظل وجودة الهواء المباشرة | Manolit∞ Aire'
+          };
+          const title = titles[lang];
+          replaceMeta('property="og:url"', url.origin + '/?lang=' + encodeURIComponent(lang));
+          replaceMeta('property="og:title"', title);
+          replaceMeta('property="og:description"', ogDescriptions[lang]);
+          replaceMeta('name="twitter:title"', title);
+          replaceMeta('name="twitter:description"', ogDescriptions[lang]);
+          replaceMeta('property="og:locale"', ogLocales[lang]);
+          const htmlHeaders = new Headers(assetResponse.headers);
+          htmlHeaders.delete('Content-Length');
+          htmlHeaders.delete('Content-Encoding');
+          htmlHeaders.delete('ETag');
+          htmlHeaders.set('Content-Type', 'text/html; charset=utf-8');
+          return new Response(html, { status: assetResponse.status, headers: htmlHeaders });
+        }
+      }
+    }
+
     if (url.pathname === '/manolito' || url.pathname === '/api/chat') {
       if (request.method !== 'POST') {
         return new Response('Method not allowed', { status: 405, headers: CORS_HEADERS });

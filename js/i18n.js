@@ -3736,13 +3736,18 @@ const translations = {
 };
 
 let currentLang = 'es';
-try {
+const idiomaEnlace = new URLSearchParams(location.search).get('lang');
+if (idiomaEnlace && Object.prototype.hasOwnProperty.call(translations, idiomaEnlace)) {
+	currentLang = idiomaEnlace;
+} else {
+	try {
 	const idiomaGuardado = localStorage.getItem('manolito_lang');
 	if (idiomaGuardado && Object.prototype.hasOwnProperty.call(translations, idiomaGuardado)) {
-		currentLang = idiomaGuardado;
+	currentLang = idiomaGuardado;
 	}
-} catch (e) {
+	} catch (e) {
 	// El selector sigue funcionando aunque el navegador bloquee el almacenamiento.
+	}
 }
 
 function getMessages() {
@@ -3824,6 +3829,8 @@ function setLang(lang) {
 	} catch (e) {
 		// La preferencia no se recordará, pero el cambio se aplica en esta sesión.
 	}
+	// En la portada, el idioma forma parte del enlace para que al compartirlo
+	// cualquier persona y las vistas previas de WhatsApp lo reciban igual.
 	applyTranslations();
 	// Disparamos evento para que shadows-route.js y otros scripts sepan que
 	// cambió el idioma y retraduzcan sus propios textos dinámicos, sin
@@ -3846,6 +3853,18 @@ document.addEventListener('DOMContentLoaded', () => {
 			const boton = e.target.closest && e.target.closest('button[data-lang]');
 			if (boton && toggle.contains(boton)) setLang(boton.dataset.lang);
 		});
+	}
+	// Compartir/copiar la URL de portada ya con el idioma activo en la dirección.
+	if (/^\/(index\.html)?$/.test(location.pathname)) {
+	const actualizarUrlIdioma = (lang) => {
+	if (!lang || !Object.prototype.hasOwnProperty.call(translations, lang)) return;
+	const url = new URL(location.href);
+	url.searchParams.set('lang', lang);
+		history.replaceState(history.state, '', url.toString());
+	};
+	const idiomaInicialUrl = new URL(location.href).searchParams.get('lang');
+	if (!idiomaInicialUrl) actualizarUrlIdioma(currentLang);
+		document.addEventListener('langChanged', (event) => actualizarUrlIdioma(event.detail && event.detail.lang));
 	}
 	initModoAccesible();
 });

@@ -124,6 +124,13 @@ export default {
           htmlHeaders.delete('Content-Encoding');
           htmlHeaders.delete('ETag');
           htmlHeaders.set('Content-Type', 'text/html; charset=utf-8');
+          // 01-dic-2026: BLINDADO — el HTML con ?lang=xx NUNCA se cachea en
+          // la frontera de Cloudflare. Si se cachea, WhatsApp/Telegram leen
+          // el og:title viejo (en inglés) aunque el Worker ya lo traduzca,
+          // y la vista previa compartida sale en el idioma equivocado.
+          htmlHeaders.set('Cache-Control', 'no-store');
+          htmlHeaders.set('CDN-Cache-Control', 'no-store');
+          htmlHeaders.set('Cloudflare-CDN-Cache-Control', 'no-store');
           return new Response(html, { status: assetResponse.status, headers: htmlHeaders });
         }
       }

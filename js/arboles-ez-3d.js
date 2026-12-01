@@ -468,6 +468,7 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
   // ==========================================================================
   var navidadActiva = false;
   var decorMateriales = [];   // {mat, fase} para el parpadeo de las luces
+  var texturaBolasOficiales = null;
   var TMP_Q1 = null, TMP_Q2 = null, TMP_AXIS_Y = null;
 
   function esTemaNavidad() {
@@ -513,6 +514,104 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
     return out;
   }
 
+  function fusionarBolasOficiales(geos) {
+    var totalV = 0, totalI = 0;
+    for (var i = 0; i < geos.length; i++) {
+      totalV += geos[i].attributes.position.count;
+      totalI += geos[i].index ? geos[i].index.count : geos[i].attributes.position.count;
+    }
+    var pos = new Float32Array(totalV * 3);
+    var nor = new Float32Array(totalV * 3);
+    var uv = new Float32Array(totalV * 2);
+    var IdxArr = totalV > 65535 ? Uint32Array : Uint16Array;
+    var idx = new IdxArr(totalI);
+    var vo = 0, io = 0;
+    for (var j = 0; j < geos.length; j++) {
+      var g = geos[j], nv = g.attributes.position.count;
+      pos.set(g.attributes.position.array, vo * 3);
+      nor.set(g.attributes.normal.array, vo * 3);
+      uv.set(g.attributes.uv.array, vo * 2);
+      var ni = g.index ? g.index.count : nv;
+      for (var k = 0; k < ni; k++) idx[io + k] = (g.index ? g.index.array[k] : k) + vo;
+      vo += nv; io += ni;
+      g.dispose();
+    }
+    var out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    out.setIndex(new THREE.BufferAttribute(idx, 1));
+    return out;
+  }
+
+  function obtenerTexturaBolasOficiales() {
+    if (texturaBolasOficiales) return texturaBolasOficiales;
+    var lado = 128;
+    var canvas = document.createElement('canvas');
+    canvas.width = lado * 8;
+    canvas.height = lado;
+    var ctx = canvas.getContext('2d');
+    var fondos = [
+      ['#cc0000', '#660000'], ['#1e5631', '#0a2a12'],
+      ['#d4af37', '#8b6914'], ['#e0e0e0', '#888888'],
+      ['#191970', '#000033'], ['#800020', '#3d000f'],
+      ['#228b22', '#0b3b0b'], ['#cd7f32', '#6b3e11']
+    ];
+    for (var b = 0; b < fondos.length; b++) {
+      var x = b * lado;
+      var grad = ctx.createRadialGradient(x + 38, 34, 3, x + 64, 64, 92);
+      grad.addColorStop(0, fondos[b][0]);
+      grad.addColorStop(1, fondos[b][1]);
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, 0, lado, lado);
+      ctx.save();
+      ctx.translate(x + 64, 64);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (b % 4 === 0) {
+        ctx.beginPath();
+        ctx.moveTo(0, -30);
+        ctx.bezierCurveTo(-22, -9, -22, 12, 0, 30);
+        ctx.bezierCurveTo(22, 12, 22, -9, 0, -30);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255,42,75,0.15)';
+        ctx.fill();
+        ctx.strokeStyle = '#ff2a4b';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      } else if (b % 4 === 1) {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 13, 22, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = '#ffcc00';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      } else if (b % 4 === 2) {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(-18, -18, -18, 18, 0, 0);
+        ctx.bezierCurveTo(18, -18, 18, 18, 0, 0);
+        ctx.strokeStyle = '#ff2a4b';
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(-29, -5);
+        ctx.quadraticCurveTo(-15, -15, 0, -5);
+        ctx.quadraticCurveTo(15, 5, 29, -5);
+        ctx.moveTo(-26, 8);
+        ctx.quadraticCurveTo(-13, 0, 0, 8);
+        ctx.quadraticCurveTo(13, 16, 26, 8);
+        ctx.strokeStyle = '#00e5ff';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    texturaBolasOficiales = new THREE.CanvasTexture(canvas);
+    texturaBolasOficiales.needsUpdate = true;
+    return texturaBolasOficiales;
+  }
+
   // Construye la decoración de un pino (una llamada por variante). El radio
   // y la altura salen del bounding box de la copa YA normalizada, así la
   // guirnalda abraza el cono del pino sea cual sea su forma final.
@@ -541,22 +640,7 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
       // MISMA decoración de la maqueta — aro redondo con uno de los 8 fondos
       // navideños y el dibujo del logo dentro — pero pequeña y clavada en el
       // cono. Los 8 colores son exactamente los de la maqueta (fila 1 → fila 8).
-      var paletaBolas = [
-        0xcc0000, // fila 1 · rojo profundo
-        0x1e5631, // fila 2 · verde pino
-        0xd4af37, // fila 3 · dorado belén
-        0xe0e0e0, // fila 4 · plateado / blanco nieve
-        0x191970, // fila 5 · azul noche
-        0x800020, // fila 6 · borgoña
-        0x228b22, // fila 7 · verde bosque
-        0xcd7f32  // fila 8 · bronce
-      ];
-      // Trazos del logo (colores exactos del SVG original).
-      var cEscudo = new THREE.Color(0xff2a4b);
-      var cCirculo = new THREE.Color(0xffcc00);
-      var cInfinito = new THREE.Color(0xff2a4b);
-      var cOndas = new THREE.Color(0x00e5ff);
-      var geos = [], cols = [];
+      var geos = [], cols = [], geosBolas = [];
       function colorAzar() {
         return new THREE.Color(paleta[Math.floor(rand() * paleta.length) % paleta.length]);
       }
@@ -573,56 +657,42 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
           Math.cos(ang) * rC, H * (0.10 + t * 0.88), Math.sin(ang) * rC));
         geos.push(gL); cols.push(colorAzar());
       }
-      // BOLAS DE ADORNO (30-nov-2026, 3ª corrección): BOLAS 3D DE VERDAD.
-      // Antes eran discos planos (CircleGeometry) y desde el paseo virtual
-      // se veían como cartulinas amarillas flotando, cruzando el suelo y el
-      // tronco. Ahora cada bola es una ESFERA sólida (SphereGeometry) con uno
-      // de los 8 fondos oficiales de la maqueta (paletaBolas de arriba) y el
-      // símbolo del logo en relieve sobre la cara exterior. Opaque y con
-      // depthWrite: son objetos sólidos, no carteles; respetan el tronco,
-      // las ramas y el suelo.
-      // Reparto: 8 bolas, una de cada color, en altura a partes iguales
-      // (de abajo arriba) y alternando lado cada nivel (0°, 180°, 90°,
-      // 270°…), pegadas a la superficie del cono (radio del cono en t ×
-      // 1.02), tamaño pequeño y decreciente hacia arriba. FIJAS: salen del
-      // hash del ejemplar, no cambian ni se descuelgan al suelo.
+      // Las bolas usan el atlas con los fondos y emblemas oficiales del index.
       var TOTAL_BOLAS = 8;
+      var alturaCopa = Math.max(0.001, bb.max.y - bb.min.y);
+      var posCopa = geoCopa.attributes.position;
+      var margenCopa = Math.max(0.35, alturaCopa * 0.045);
+      function radioCopaEnDireccion(y, angulo) {
+        var maxProyeccion = 0;
+        var dx = Math.cos(angulo), dz = Math.sin(angulo);
+        for (var vi = 0; vi < posCopa.count; vi++) {
+          if (Math.abs(posCopa.getY(vi) - y) > margenCopa) continue;
+          var proyeccion = posCopa.getX(vi) * dx + posCopa.getZ(vi) * dz;
+          if (proyeccion > maxProyeccion) maxProyeccion = proyeccion;
+        }
+        return maxProyeccion;
+      }
       for (var b = 0; b < TOTAL_BOLAS; b++) {
-        var tb = 0.16 + 0.72 * (b / (TOTAL_BOLAS - 1));
+        var tb = 0.12 + 0.76 * (b / (TOTAL_BOLAS - 1));
         var nivel = Math.floor(b / 2);
         var lado = (b % 2);
         var angB = nivel * (Math.PI / 2) + lado * Math.PI;
-        var rB = Math.max(0.08, R * (1 - tb) * 0.92 * 1.02);
+        var py = bb.min.y + alturaCopa * tb;
+        // Tamaño suficiente para que se distingan los emblemas entre las acículas.
+        var rb = Math.max(0.12, (0.19 - 0.06 * tb) * Math.max(0.7, H / 12));
+        var radioLocal = radioCopaEnDireccion(py, angB);
+        if (!(radioLocal > 0)) radioLocal = R * (1 - tb) * 0.92;
+        var rB = Math.max(0.08, radioLocal - rb * 0.30);
         var px = Math.cos(angB) * rB;
-        var py = H * (0.10 + tb * 0.88);
         var pz = Math.sin(angB) * rB;
-        // Radio de la bola: pequeño y algo menor en las de arriba.
-        var rb = Math.max(0.055, (0.075 - 0.028 * tb) * Math.max(0.7, H / 12));
-        // 1) Esfera con el fondo navideño oficial de esa fila.
-        { var gBola = new THREE.SphereGeometry(rb, 12, 10);
-          gBola.translate(px, py, pz);
-          geos.push(gBola); cols.push(new THREE.Color(paletaBolas[b % 8])); }
-        // 2) Símbolo del logo en relieve sobre la cara exterior de la esfera
-        //    (los 4 tipos de la maqueta), mirando hacia fuera del cono.
-        var gLogo, cLogo;
-        switch (b % 4) {
-          case 0: // escudo
-            gLogo = new THREE.CircleGeometry(rb * 0.44, 3);
-            gLogo.rotateZ(Math.PI / 2); // un vértice hacia arriba
-            cLogo = cEscudo; break;
-          case 1: // círculo
-            gLogo = new THREE.RingGeometry(rb * 0.26, rb * 0.42, 14); cLogo = cCirculo; break;
-          case 2: // infinito (dos lóbulos)
-            gLogo = new THREE.TorusGeometry(rb * 0.26, rb * 0.06, 4, 10); cLogo = cInfinito; break;
-          default: // ondas
-            gLogo = new THREE.TorusGeometry(rb * 0.32, rb * 0.06, 4, 10, Math.PI * 1.2); cLogo = cOndas; break;
+        var gBola = new THREE.SphereGeometry(rb, 20, 16);
+        var uvBola = gBola.attributes.uv;
+        for (var u = 0; u < uvBola.count; u++) {
+          uvBola.setX(u, (b + 0.025 + uvBola.getX(u) * 0.95) / TOTAL_BOLAS);
         }
-        // Los símbolos se dibujan en el plano XY mirando a +Z; se giran para
-        // mirar radialmente hacia fuera del cono y se apoyan sobre la piel
-        // de la esfera (centro + normal·rb·1.02): pegados, sin z-fighting.
-        gLogo.rotateY(Math.PI / 2 - angB);
-        gLogo.translate(px + Math.cos(angB) * rb * 1.02, py, pz + Math.sin(angB) * rb * 1.02);
-        geos.push(gLogo); cols.push(cLogo);
+        gBola.rotateY(-angB);
+        gBola.translate(px, py, pz);
+        geosBolas.push(gBola);
       }
       // Material SÓLIDO (opaque, con escritura de profundidad): las bolas son
       // objetos 3D que ocultan y se ocultan; nada de cartulinas translúcidas
@@ -634,6 +704,12 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
       meshAdornos.count = 0; meshAdornos.frustumCulled = false; meshAdornos.visible = false;
       scene.add(meshAdornos);
       decorMateriales.push({ mat: matAdornos, fase: vIndice * 1.9 + 0.4 });
+      var matBolas = new THREE.MeshBasicMaterial({
+        map: obtenerTexturaBolasOficiales(), toneMapped: false
+      });
+      var meshBolas = new THREE.InstancedMesh(fusionarBolasOficiales(geosBolas), matBolas, MAX_ARBOL);
+      meshBolas.count = 0; meshBolas.frustumCulled = false; meshBolas.visible = false;
+      scene.add(meshBolas);
       // Estrella dorada en la punta (octaedro alargado, brillo propio).
       var gEst = new THREE.OctahedronGeometry(0.55, 0);
       gEst.scale(1, 1.55, 1);
@@ -643,7 +719,7 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
       meshEst.count = 0; meshEst.frustumCulled = false; meshEst.visible = false;
       scene.add(meshEst);
       decorMateriales.push({ mat: matEst, fase: vIndice * 1.3 + 1.1 });
-      vf.decor = { adornos: meshAdornos, estrella: meshEst };
+      vf.decor = { adornos: meshAdornos, bolas: meshBolas, estrella: meshEst };
     } catch (e) { vf.decor = null; }
   }
 
@@ -1705,11 +1781,15 @@ firmiana: { seed: 28657, type: 'deciduous', levels: 3, angle: [42, 56, 44], chil
               TMP_Q2.copy(QUAT_UP).multiply(TMP_Q1),
               TMP_ESC.set(sD * sArbolD, sD * sArbolD, sD * sArbolD));
             decor.adornos.setMatrixAt(d2, m4);
+            decor.bolas.setMatrixAt(d2, m4);
             decor.estrella.setMatrixAt(d2, m4);
           }
           decor.adornos.count = enNavidad ? losMios.length : 0;
           decor.adornos.visible = enNavidad && losMios.length > 0;
           decor.adornos.instanceMatrix.needsUpdate = true;
+          decor.bolas.count = enNavidad ? losMios.length : 0;
+          decor.bolas.visible = enNavidad && losMios.length > 0;
+          decor.bolas.instanceMatrix.needsUpdate = true;
           decor.estrella.count = enNavidad ? losMios.length : 0;
           decor.estrella.visible = enNavidad && losMios.length > 0;
           decor.estrella.instanceMatrix.needsUpdate = true;

@@ -714,22 +714,12 @@
     document.addEventListener('langChanged', ponerTitulosSalud);
   }
 
-  // 30-nov-2026: LA LÍNEA VERDE DE VERDAD. Antes las bolas iban a
-  // top:42px a ojo y el header real mide más (su padding y su contenido
-  // suman ~90-100px), así que las bolas quedaban flotando en mitad de la
-  // banda y "bajaban" al hacer scroll solo porque nunca estuvieron en la
-  // línea. Ahora se mide la altura REAL del .topbar y se clava la línea
-  // en su borde inferior con la variable CSS --festijo-linea; se
-  // recalcula al redimensionar y al cambiar el tamaño de fuente.
-  // (30-nov-2026, 3º) Las bolas van position:fixed CLAVADAS al viewport en
-  // la línea (superglú: no se mueven al scrollear ni con el ratón). La
-  // topbar es sticky top:0, así que rect.bottom es coordenada de viewport y
-  // coincide siempre con el borde inferior del header.
+  // La guirnalda queda fijada arriba del viewport, respetando la zona segura
+  // de los móviles; no depende de la altura variable de la cabecera.
   function clavarLineaFestejos() {
-    var cabecera = document.querySelector('header.topbar');
-    if (!cabecera) return;
-    var bordeInferior = cabecera.getBoundingClientRect().bottom;
-    document.documentElement.style.setProperty('--festijo-linea', bordeInferior + 'px');
+    document.documentElement.style.setProperty(
+      '--festijo-linea', 'calc(env(safe-area-inset-top, 0px) + 4px)'
+    );
   }
   // corre siempre: si no hay decoración puesta, la variable CSS no la
   // usa nadie y no afecta a nada.

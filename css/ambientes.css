@@ -842,7 +842,7 @@ html.modo-salud .escudo-insignia{ color:#0B6B44; }
    la página, pero sin transform ni contain, así el fixed de dentro sigue
    siendo relativo al viewport.) */
 .festijo-bola{
-  position:fixed !important; top:var(--festijo-linea, 42px) !important; left:0; z-index:9999;
+  position:fixed !important; top:var(--festijo-linea, 4px) !important; left:0; z-index:9999;
   /* 30-nov-2026 (6º): BALANCEO ELEGANTE de péndulo. Cada bola cuelga del
      punto donde nace su hilo (transform-origin arriba) y oscila suave:
      ease-in-out + alternate imita el vaivén armónico real (lento en los
@@ -1050,7 +1050,7 @@ body.manolito-splash-activo .festijo-regalo{ display:none !important; }
    queda en la esquina sin tapar ni quedar tapado por el chat. */
 .festijo-regalo{ right:118px; bottom:30px; }
 @media (max-width:640px){
-  .festijo-nieve-muneco, .festijo-regalo{ width:48px; height:auto; }
+  .festijo-nieve-muneco, .festijo-regalo{ display:none; }
 }
 
 /* Movimiento reducido: la decoración se queda montada pero QUIETA:

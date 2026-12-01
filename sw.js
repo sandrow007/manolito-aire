@@ -557,7 +557,7 @@
 // árbol más su giro propio. Solo cambia js/arboles-ez-3d.js (más esta
 // versión y el ?v= de index.html para purgar la caché). Naranjo y albizia
 // intactos; ninguna otra especie lleva adornos, como siempre.
-const VERSION = '2026-12-01-a-decor-pinos-de-pie'; // adornos del pino de pie en su cono, no tirados por el suelo
+const VERSION = '2026-12-01-b-bolas-clavadas-linea-header'; // bolas restauradas clavadas al borde inferior real del header
 // 2026-11-19-h: ÁRBOLES EZ COMPLETOS Y BIEN DIBUJADOS.
 // (1) Mapa lleno: tope por vista 30 -> 200 y fuera el filtro de separación
 //     entre copas (solo se descartan nodos a <1,2 m, o sea duplicados).

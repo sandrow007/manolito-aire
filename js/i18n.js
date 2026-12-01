@@ -3736,6 +3736,7 @@ const translations = {
 };
 
 let currentLang = 'es';
+// ENLACE COMPARTIDO: si la URL trae ?lang=xx, se abre en ese idioma.
 const idiomaEnlace = new URLSearchParams(location.search).get('lang');
 if (idiomaEnlace && Object.prototype.hasOwnProperty.call(translations, idiomaEnlace)) {
 	currentLang = idiomaEnlace;
@@ -3829,8 +3830,6 @@ function setLang(lang) {
 	} catch (e) {
 		// La preferencia no se recordará, pero el cambio se aplica en esta sesión.
 	}
-	// En la portada, el idioma forma parte del enlace para que al compartirlo
-	// cualquier persona y las vistas previas de WhatsApp lo reciban igual.
 	applyTranslations();
 	// Disparamos evento para que shadows-route.js y otros scripts sepan que
 	// cambió el idioma y retraduzcan sus propios textos dinámicos, sin
@@ -3854,19 +3853,19 @@ document.addEventListener('DOMContentLoaded', () => {
 			if (boton && toggle.contains(boton)) setLang(boton.dataset.lang);
 		});
 	}
-	// Compartir/copiar la URL de portada ya con el idioma activo en la dirección.
-	if (/^\/(index\.html)?$/.test(location.pathname)) {
-	const actualizarUrlIdioma = (lang) => {
-	if (!lang || !Object.prototype.hasOwnProperty.call(translations, lang)) return;
-	const url = new URL(location.href);
-	url.searchParams.set('lang', lang);
-		history.replaceState(history.state, '', url.toString());
-	};
-	const idiomaInicialUrl = new URL(location.href).searchParams.get('lang');
-	if (!idiomaInicialUrl) actualizarUrlIdioma(currentLang);
-		document.addEventListener('langChanged', (event) => actualizarUrlIdioma(event.detail && event.detail.lang));
-	}
 	initModoAccesible();
+	// ENLACE COMPARTIDO: el idioma activo va en la dirección de la portada.
+	const actualizarUrlIdioma = (lang) => {
+		if (!lang || !Object.prototype.hasOwnProperty.call(translations, lang)) return;
+		const urlIdioma = new URL(location.href);
+		if (urlIdioma.searchParams.get('lang') === lang) return;
+		urlIdioma.searchParams.set('lang', lang);
+		history.replaceState(history.state, '', urlIdioma.toString());
+	};
+	if (/^\/(index\.html)?$/.test(location.pathname)) {
+		actualizarUrlIdioma(currentLang);
+		document.addEventListener('langChanged', (e) => actualizarUrlIdioma(e.detail && e.detail.lang));
+	}
 });
 
 /* ============================================================

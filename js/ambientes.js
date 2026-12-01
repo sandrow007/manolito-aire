@@ -714,12 +714,35 @@
     document.addEventListener('langChanged', ponerTitulosSalud);
   }
 
-  // La guirnalda queda fijada arriba del viewport, respetando la zona segura
-  // de los móviles; no depende de la altura variable de la cabecera.
+  // ╔══════════════════════════════════════════════════════════════════╗
+  // ║ ⚠️⚠️⚠️ BLINDADO — NO TOCAR — NUNCA MÁS CAMBIAR ESTO ⚠️⚠️⚠️           ║
+  // ║                                                                  ║
+  // ║ ORDEN DIRECTA DEL JEFE (01-dic-2026): las bolas de navidad van    ║
+  // ║ CLAVADAS CON SUPERGLÚ al borde inferior REAL del header           ║
+  // ║ (.topbar), medido con getBoundingClientRect().bottom.            ║
+  // ║                                                                  ║
+  // ║ PROHIBIDO:                                                       ║
+  // ║  · Cambiarlo por un valor fijo a ojo (4px, 42px, lo que sea).    ║
+  // ║  · Cambiarlo por env(safe-area-inset-top) u otra referencia que   ║
+  // ║    no sea la línea REAL del header.                              ║
+  // ║  · Mover las bolas a absolute/relative o dentro de otra capa.     ║
+  // ║                                                                  ║
+  // ║ Por qué: cada vez que se "ajustó a ojo", las bolas se despegaban  ║
+  // ║ de la línea, bajaban con el scroll, rompían o tapaban el mapa.    ║
+  // ║ La medición de abajo es la ÚNICA versión aprobada y funcional.    ║
+  // ║ Si crees que hay que cambiarla: NO. Consulta primero al jefe.     ║
+  // ╚══════════════════════════════════════════════════════════════════╝
+  // 30-nov-2026: LA LÍNEA VERDE DE VERDAD. Las bolas van position:fixed
+  // clavadas al viewport en el borde inferior REAL de la cabecera
+  // (superglú: no se mueven ni rompen ni tapan nada). Se mide la altura
+  // real del .topbar con getBoundingClientRect().bottom y se recalcula en
+  // cada scroll (rAF), al redimensionar y al cambiar la fuente, así la
+  // línea se corrige sola si la cabecera cambia de altura.
   function clavarLineaFestejos() {
-    document.documentElement.style.setProperty(
-      '--festijo-linea', 'calc(env(safe-area-inset-top, 0px) + 4px)'
-    );
+    var cabecera = document.querySelector('header.topbar');
+    if (!cabecera) return;
+    var bordeInferior = cabecera.getBoundingClientRect().bottom;
+    document.documentElement.style.setProperty('--festijo-linea', bordeInferior + 'px');
   }
   // corre siempre: si no hay decoración puesta, la variable CSS no la
   // usa nadie y no afecta a nada.
@@ -754,6 +777,23 @@
         var cabObs = document.querySelector('header.topbar');
         if (cabObs) new ResizeObserver(clavarLineaFestejos).observe(cabObs);
       }
+    } catch (e) { }
+    // ── BLINDAJE (01-dic-2026, orden del jefe) ─────────────────────────
+    // Guardián: si OTRO script borra o pisa --festijo-linea (un setProperty
+    // suelto, un reset de estilos inline...), este MutationObserver la
+    // vuelve a clavar al instante. Así la línea no depende de que nadie la
+    // toque: aunque la toquen, se restaura sola.
+    try {
+      var raiz = document.documentElement;
+      new MutationObserver(function () {
+        // Solo repara si la variable se ha perdido o la han cambiado: así
+        // no entra en bucle cuando la corrección la ponemos nosotros.
+        var actual = raiz.style.getPropertyValue('--festijo-linea');
+        var cabecera = document.querySelector('header.topbar');
+        if (!cabecera) return;
+        var correcta = cabecera.getBoundingClientRect().bottom + 'px';
+        if (actual !== correcta) clavarLineaFestejos();
+      }).observe(raiz, { attributes: true, attributeFilter: ['style'] });
     } catch (e) { }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancarLinea);

@@ -569,7 +569,7 @@
 // sigue emulada. Cambian js/shadows-route.js, js/arboles-sevilla.js,
 // js/clima-2050-source.js, scripts/validate-target-geojson.mjs,
 // data/clima2050/target/ (marcador + README) e index.html (?v=).
-const VERSION = '2026-12-08-a-bbox-sevilla-exacto'; // árboles OSM de vuelta en el Aljarafe
+const VERSION = '2026-12-09-a-clima-sin-abort'; // Clima 2050: addSource con GeoJSON ya parcheado, sin setData que abortaba la carga
 // 2026-11-19-h: ÁRBOLES EZ COMPLETOS Y BIEN DIBUJADOS.
 // (1) Mapa lleno: tope por vista 30 -> 200 y fuera el filtro de separación
 //     entre copas (solo se descartan nodos a <1,2 m, o sea duplicados).

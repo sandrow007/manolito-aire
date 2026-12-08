@@ -3113,7 +3113,7 @@
           // la capa sigue con la emulación actual. Si la fuente falla, la
           // capa carga igualmente y queda emulada.
           cargarScript('js/clima-2050-source.js?v=target-source-20261208-placeholder').catch(() => { })
-            .then(() => cargarScript('js/clima-2050.js?v=target-source-20261128')).catch(() => { });
+            .then(() => cargarScript('js/clima-2050.js?v=addsource-sin-setdata-20261209')).catch(() => { });
           // Capa independiente de fuentes de agua; su fallo no detiene los
           // módulos existentes de árboles, irradiación ni aparcamientos.
           cargarScript('js/fuentes-agua.js?v=logo-centrado-20261126').catch((err) => console.error('No se ha podido cargar la capa de fuentes de agua:', err));

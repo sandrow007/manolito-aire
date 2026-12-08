@@ -275,10 +275,32 @@
   function urlDatosEfectiva() { return (fuenteDatos && fuenteDatos.url) || DATOS_URL; }
 
   // Devuelve la colección GeoJSON efectiva: en TARGET ya la tenemos en
-  // memoria (validada); en emulada se pide la URL maestra como siempre.
+  // memoria (validada); en emulada se pide la URL maestra UNA sola vez
+  // (promesa cacheada) y se parchean las claves cortas a largas antes de
+  // que MapLibre la vea. Si la descarga falla, la caché se libera y la
+  // siguiente llamada reintenta.
+  var geojsonCachePromesa = null;
   function obtenerGeojsonClima() {
     if (fuenteDatos && fuenteDatos.geojson) return Promise.resolve(fuenteDatos.geojson);
-    return fetch(urlDatosEfectiva()).then(function (r) { return r.ok ? r.json() : null; });
+    if (geojsonCachePromesa) return geojsonCachePromesa;
+    geojsonCachePromesa = fetch(urlDatosEfectiva())
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (col) {
+        if (!col || !col.features) { geojsonCachePromesa = null; return null; }
+        // SEGURO DE COLORES: el master ligero trae claves cortas (r/m/a) y se
+        // copian a las largas AQUÍ, antes del addSource. Hacerlo con un
+        // setData posterior abortaba la carga inicial de la URL y MapLibre
+        // logueaba "AbortError: signal is aborted without reason" en consola.
+        col.features.forEach(function (f) {
+          var pr = f.properties || (f.properties = {});
+          if (pr.risk_level == null && pr.r != null) pr.risk_level = pr.r;
+          if (pr.municipio == null && pr.m != null) pr.municipio = pr.m;
+          if (pr.area == null && pr.a != null) pr.area = pr.a;
+        });
+        return col;
+      })
+      .catch(function () { geojsonCachePromesa = null; return null; });
+    return geojsonCachePromesa;
   }
 
   function atribucionSegunFuente() {
@@ -907,33 +929,23 @@
     if (!mapa) return;
     try {
       if (!mapa.getSource(FUENTE_ID)) {
-        // Con TARGET validado el GeoJSON ya está en memoria (se pasa en
-        // línea); con la emulada se usa la URL maestra como siempre.
-        mapa.addSource(FUENTE_ID, {
-          type: 'geojson',
-          data: (fuenteDatos && fuenteDatos.geojson) || urlDatosEfectiva(),
-          attribution: atribucionSegunFuente(),
-        });
-        // SEGURO DE COLORES (nov-2026): si el master ligero trae solo la clave
-        // corta 'r', se copia a 'risk_level' al vuelo para que la expresión de
-        // relleno nunca se quede sin dato (síntoma: bordes sin relleno).
-        // Es idempotente y no modifica geometrías ni la URL del archivo.
-        try {
-          var fuenteNueva = mapa.getSource(FUENTE_ID);
-          if (fuenteNueva && typeof fuenteNueva.setData === 'function') {
-            obtenerGeojsonClima().then(function (col) {
-              if (!col || !col.features) return;
-              var tocado = false;
-              col.features.forEach(function (f) {
-                var pr = f.properties || (f.properties = {});
-                if (pr.risk_level == null && pr.r != null) { pr.risk_level = pr.r; tocado = true; }
-                if (pr.municipio == null && pr.m != null) { pr.municipio = pr.m; tocado = true; }
-                if (pr.area == null && pr.a != null) { pr.area = pr.a; tocado = true; }
+        // La fuente nace con el GeoJSON YA en memoria (TARGET validado o el
+        // master emulado con las claves largas parcheadas en
+        // obtenerGeojsonClima): sin setData posterior no hay carga abortada.
+        // Si la descarga falló, se deja la URL y MapLibre la pide él mismo.
+        obtenerGeojsonClima().then(function (col) {
+          try {
+            if (!mapa.getSource(FUENTE_ID)) {
+              mapa.addSource(FUENTE_ID, {
+                type: 'geojson',
+                data: col || urlDatosEfectiva(),
+                attribution: atribucionSegunFuente(),
               });
-              if (tocado) fuenteNueva.setData(col);
-            }).catch(function () { });
-          }
-        } catch (eSeguro) { }
+            }
+            instalarCapas(); // fuente lista: añade las capas y la visibilidad
+          } catch (eAsync) { }
+        });
+        return;
       }
 
       // Ancla de orden: debajo de los edificios 3D y de las etiquetas (el

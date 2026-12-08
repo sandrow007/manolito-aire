@@ -13,9 +13,13 @@ data/clima2050/target/clima_2050_target.geojson
 
 El archivo lo genera el pipeline externo descrito en
 [`scripts/target/README.md`](../../scripts/target/README.md) (TARGET en
-Python o UMEP/QGIS). **No hay ningún archivo en este directorio de momento**:
-mientras no exista, la capa sigue funcionando con la emulación actual
-(inspirada en Sola-Caraballo et al.) sin cambiar nada.
+Python o UMEP/QGIS). **Ahora mismo hay solo un MARCADOR DE POSICIÓN**
+(`clima_2050_target.geojson` con `metadata.placeholder: true` y `features`
+vacío): existe para que la sonda de la web reciba HTTP 200 y no ensucie la
+consola con un 404; la capa lo detecta y sigue con la emulación actual
+(inspirada en Sola-Caraballo et al.) sin cambiar nada. Cuando el TARGET real
+se genere, se copia ENCIMA del marcador (mismo nombre) y la capa lo usa
+automáticamente.
 
 ## Esquema mínimo
 

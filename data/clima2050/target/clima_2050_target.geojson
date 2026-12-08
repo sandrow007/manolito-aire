@@ -1,0 +1,10 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "placeholder": true,
+    "source": "TARGET",
+    "year": 2050,
+    "nota": "Marcador de posición. El GeoJSON TARGET real se genera FUERA de la web (scripts/target/README.md) y se copia aquí con este mismo nombre, sustituyendo este archivo. Mientras placeholder sea true y features esté vacío, js/clima-2050-source.js cae a la emulación actual sin inventar nada. Existe para que la sonda de la web reciba HTTP 200 y la consola de desarrollo quede limpia (sin 404)."
+  },
+  "features": []
+}

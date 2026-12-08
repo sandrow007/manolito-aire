@@ -42,6 +42,15 @@ try {
 }
 
 const v = fuente.validarGeojsonTarget(json);
+
+// Marcador de posición: el archivo existe para que la sonda de la web no
+// registre un 404 en consola, pero NO es un TARGET real.
+if (json && json.metadata && json.metadata.placeholder === true &&
+    Array.isArray(json.features) && json.features.length === 0) {
+  console.log('PENDIENTE: ' + ruta + ' es el marcador de posición; el TARGET real aún no se ha generado (scripts/target/README.md).');
+  process.exit(1);
+}
+
 if (!v.ok) {
   console.error('NO VÁLIDO: ' + ruta + ' no cumple el esquema mínimo TARGET:');
   v.errores.forEach((e) => console.error('  - ' + e));

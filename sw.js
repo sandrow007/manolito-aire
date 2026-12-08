@@ -563,7 +563,12 @@
 // sobre el GeoJSON): Mairena, Tomares, Castilleja, Bormujos, Camas y el
 // resto del Aljarafe perdían sus árboles OSM sin inventario que los
 // repusiera. La caja ahora es la extensión exacta del inventario.
-// Cambian js/shadows-route.js, js/arboles-sevilla.js e index.html (?v=).
+// Además, el GeoJSON TARGET de Clima 2050 existe ya como MARCADOR DE
+// POSICIÓN (placeholder, features vacío): la sonda recibe HTTP 200 y la
+// consola deja de mostrar el 404 rojo al abrir F12; la capa lo detecta y
+// sigue emulada. Cambian js/shadows-route.js, js/arboles-sevilla.js,
+// js/clima-2050-source.js, scripts/validate-target-geojson.mjs,
+// data/clima2050/target/ (marcador + README) e index.html (?v=).
 const VERSION = '2026-12-08-a-bbox-sevilla-exacto'; // árboles OSM de vuelta en el Aljarafe
 // 2026-11-19-h: ÁRBOLES EZ COMPLETOS Y BIEN DIBUJADOS.
 // (1) Mapa lleno: tope por vista 30 -> 200 y fuera el filtro de separación

@@ -84,6 +84,24 @@ test('fallback a emulated si el JSON está corrupto', async () => {
   assert.match(r.aviso, /JSON corrupto/);
 });
 
+test('marcador de posición (placeholder, features vacío): emulated SIN aviso de esquema inválido', async () => {
+  // data/clima2050/target/clima_2050_target.geojson existe como marcador para
+  // que la sonda reciba HTTP 200 (consola sin 404); NO es un TARGET real.
+  const marcador = {
+    type: 'FeatureCollection',
+    metadata: { placeholder: true, source: 'TARGET', year: 2050 },
+    features: []
+  };
+  const llamadas = { n: 0 };
+  const r = await fuente.resolverFuente({ source: 'target', fetchImpl: fetchFake(marcador, llamadas) });
+  assert.equal(llamadas.n, 1);
+  assert.equal(r.source, 'emulated');
+  assert.match(r.aviso, /marcador de posición/);
+  assert.doesNotMatch(r.aviso, /esquema inválido/);
+  assert.equal(r.geojson, null);
+  assert.equal(r.features, null);
+});
+
 test('modo emulated: nunca descarga el archivo TARGET', async () => {
   const llamadas = { n: 0 };
   const r = await fuente.resolverFuente({ source: 'emulated', fetchImpl: fetchFake(fixture, llamadas) });

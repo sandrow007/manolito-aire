@@ -221,6 +221,13 @@
         return fuenteEmulada('no existe data/clima2050/target/clima_2050_target.geojson (HTTP ' + (resp && resp.status) + ')');
       }
       return resp.json().then(function (col) {
+        // Marcador de posición (data/clima2050/target/README.md): existe para
+        // que la sonda reciba 200 y la consola no muestre un 404 rojo. No es
+        // un TARGET real: features vacío + metadata.placeholder === true.
+        if (col && col.metadata && col.metadata.placeholder === true &&
+            Array.isArray(col.features) && col.features.length === 0) {
+          return fuenteEmulada('TARGET aún no generado (marcador de posición presente)');
+        }
         var v = validarGeojsonTarget(col);
         if (!v.ok) return fuenteEmulada('esquema inválido: ' + v.errores.slice(0, 3).join('; '));
         return {

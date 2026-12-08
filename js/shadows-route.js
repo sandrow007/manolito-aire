@@ -12875,7 +12875,13 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
     // o de un hueco real del mapa. Regla: dentro del bbox de Sevilla, un nodo
     // OSM sin ninguna etiqueta identificativa no se dibuja. FUERA de Sevilla
     // no cambia nada (ahí OSM sin etiquetar es lo único que hay).
-    const SEVILLA_BBOX = { oeste: -6.12, este: -5.80, sur: 37.28, norte: 37.46 };
+    // (dic-2026) FIX: la caja llegaba a lon -6.12 / lat 37.28, mucho más allá
+    // del inventario real (lon -6.024..-5.896, lat 37.314..37.447, medido
+    // sobre el GeoJSON), y se tragaba los árboles OSM de TODO el Aljarafe
+    // (Mairena, Tomares, Castilleja, Bormujos, Camas, San Juan…) sin
+    // inventario que los repusiera: esos pueblos se quedaron sin árboles.
+    // Ahora la caja es la extensión exacta del inventario.
+    const SEVILLA_BBOX = { oeste: -6.024, este: -5.896, sur: 37.314, norte: 37.447 };
     function dentroDeSevilla(lon, lat) {
       return lon >= SEVILLA_BBOX.oeste && lon <= SEVILLA_BBOX.este &&
         lat >= SEVILLA_BBOX.sur && lat <= SEVILLA_BBOX.norte;

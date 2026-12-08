@@ -37,9 +37,11 @@
 
   // El GeoJSON vive comprimido (.gz) para respetar el límite de assets de
   // Cloudflare. Su lectura y el filtrado espacial se ejecutan en un Web Worker.
-  // Bbox aproximado de Sevilla: fuera de aquí el inventario no existe y no
-  // tiene sentido ni descargarlo ni mezclarlo (ahorra red en otras ciudades).
-  var SEVILLA = { oeste: -6.12, este: -5.80, sur: 37.28, norte: 37.46 };
+  // Bbox EXACTO del inventario (medido sobre el GeoJSON: lon -6.024..-5.896,
+  // lat 37.314..37.447). Antes llegaba a -6.12/37.28 y se descargaba el
+  // inventario entero (188k árboles) al visitar el Aljarafe (Mairena,
+  // Tomares, Castilleja…), donde el inventario no tiene ni un árbol.
+  var SEVILLA = { oeste: -6.024, este: -5.896, sur: 37.314, norte: 37.447 };
   var DISTANCIA_DUP_M = 7; // misma que el filtro estático del conversor
 
   var estado = {
@@ -236,7 +238,7 @@
     // Al alejarse mucho, conserva un vecindario razonable alrededor del centro
     // y limita la capa oficial a 1400 puntos para no saturar fuentes ni render.
     if (Math.abs(caja[2] - caja[0]) > 0.12 || Math.abs(caja[3] - caja[1]) > 0.10) {
-      caja = [Math.max(caja[0], -6.12), Math.max(caja[1], 37.28), Math.min(caja[2], -5.80), Math.min(caja[3], 37.46)];
+      caja = [Math.max(caja[0], SEVILLA.oeste), Math.max(caja[1], SEVILLA.sur), Math.min(caja[2], SEVILLA.este), Math.min(caja[3], SEVILLA.norte)];
       var mitadLon = (caja[0] + caja[2]) / 2, mitadLat = (caja[1] + caja[3]) / 2;
       caja = [Math.max(caja[0], mitadLon - 0.06), Math.max(caja[1], mitadLat - 0.05), Math.min(caja[2], mitadLon + 0.06), Math.min(caja[3], mitadLat + 0.05)];
     }

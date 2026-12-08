@@ -557,7 +557,14 @@
 // árbol más su giro propio. Solo cambia js/arboles-ez-3d.js (más esta
 // versión y el ?v= de index.html para purgar la caché). Naranjo y albizia
 // intactos; ninguna otra especie lleva adornos, como siempre.
-const VERSION = '2026-12-01-b-bolas-clavadas-linea-header'; // bolas restauradas clavadas al borde inferior real del header
+// 2026-12-08-a: FIX árboles Aljarafe. La caja que filtraba árboles OSM
+// genéricos "de Sevilla" (-6.12..-5.80, 37.28..37.46) era mucho más grande
+// que el inventario oficial real (-6.024..-5.896, 37.314..37.447 medido
+// sobre el GeoJSON): Mairena, Tomares, Castilleja, Bormujos, Camas y el
+// resto del Aljarafe perdían sus árboles OSM sin inventario que los
+// repusiera. La caja ahora es la extensión exacta del inventario.
+// Cambian js/shadows-route.js, js/arboles-sevilla.js e index.html (?v=).
+const VERSION = '2026-12-08-a-bbox-sevilla-exacto'; // árboles OSM de vuelta en el Aljarafe
 // 2026-11-19-h: ÁRBOLES EZ COMPLETOS Y BIEN DIBUJADOS.
 // (1) Mapa lleno: tope por vista 30 -> 200 y fuera el filtro de separación
 //     entre copas (solo se descartan nodos a <1,2 m, o sea duplicados).

@@ -211,46 +211,50 @@
     // solo tipo activo, ese lleva el 100 % de la opacidad de siempre.
     var reparto = precipTipo === 'aguanieve' ? 0.6 : 1;
     function opacidad(factor) {
-      // Mancha semitransparente que se desvanece entre zoom 8 y 11,5: el
-      // degradado empieza antes (zoom 9) para que al acercarse el mapa quede
-      // limpio antes. Techo bajo: la mancha acompaña, nunca tapa.
+      // Radar profesional (dic-2026): la mancha se LEÍ como los mapas de
+      // precipitación de verdad. Opacidad alta de lejos, desvanecida entre
+      // zoom 8 y 11,5 para ceder el sitio a las partículas de cerca.
       return ['interpolate', ['linear'], ['zoom'],
-        8, (oscuro ? 0.4 : 0.45) * factor,
-        9.5, (oscuro ? 0.3 : 0.34) * factor,
+        8, (oscuro ? 0.55 : 0.6) * factor,
+        9.5, (oscuro ? 0.42 : 0.48) * factor,
         11.5, 0];
     }
     try {
       if (mapa.getLayer(CAPA_ID)) {
-        // Mancha azul grisácea: la precipitación de OWM ya nace azul; se le
-        // quita saturación para grisarla y se deja respirar el mapa base.
-        // Mismo truco que las nubes: en modo oscuro el canvas lleva filtro
-        // invert(), así que la mancha "nace oscura" y el filtro la aclara.
+        // LLUVIA: paleta nativa de OWM (azul→verde→amarillo→rojo) SIN
+        // desaturar, potenciada (saturación y contraste positivos) para que
+        // las bandas de intensidad se vean nítidas como en un radar
+        // profesional. Antes se grisaba todo (saturation -0,6) y en mapa
+        // claro apenas se leía.
+        // Modo oscuro: el canvas lleva filtro invert(1) hue-rotate(180)…
+        // (el hue se conserva, la luminosidad se invierte), así que la
+        // mancha "nace oscura" (brightness-max bajo) y tras el filtro las
+        // bandas lucen brillantes con sus colores nativos.
         mapa.setPaintProperty(CAPA_ID, 'raster-opacity', opacidad(reparto));
-        mapa.setPaintProperty(CAPA_ID, 'raster-brightness-max', oscuro ? 0.16 : 1);
+        mapa.setPaintProperty(CAPA_ID, 'raster-brightness-max', oscuro ? 0.3 : 1);
         mapa.setPaintProperty(CAPA_ID, 'raster-brightness-min', 0);
-        mapa.setPaintProperty(CAPA_ID, 'raster-saturation', -0.6);
+        mapa.setPaintProperty(CAPA_ID, 'raster-saturation', oscuro ? 0.35 : 0.25);
         mapa.setPaintProperty(CAPA_ID, 'raster-hue-rotate', 0);
-        mapa.setPaintProperty(CAPA_ID, 'raster-contrast', 0.08);
+        mapa.setPaintProperty(CAPA_ID, 'raster-contrast', oscuro ? 0.22 : 0.18);
       }
       if (mapa.getLayer(CAPA_NIEVE_ID)) {
-        // Nieve (paleta propia, tunable): el azul de OWM gira ~55° hacia
-        // violeta/lavanda y se aclara hacia hielo (brightness-min alto =
-        // blancos brillantes, saturación suave = cian pálido). En modo
-        // oscuro el canvas va invertido: la mancha nace aún más oscura que
-        // la de lluvia para lucir más blanca que ella tras el filtro.
+        // NIEVE: la misma tesela azul de OWM se gira hacia hielo/cian/lavanda
+        // y se aclara (brightness-min alto = blancos brillantes), como las
+        // paletas de nieve de los radares profesionales. En modo oscuro nace
+        // más oscura aún para lucir MÁS blanca que la lluvia tras el invert().
         mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-opacity', opacidad(reparto));
         if (oscuro) {
-          mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-brightness-max', 0.10);
+          mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-brightness-max', 0.12);
           mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-brightness-min', 0);
-          mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-saturation', -0.5);
+          mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-saturation', -0.3);
           mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-hue-rotate', 0);
-          mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-contrast', 0.08);
+          mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-contrast', 0.18);
         } else {
           mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-brightness-max', 1);
-          mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-brightness-min', 0.14);
-          mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-saturation', -0.35);
+          mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-brightness-min', 0.22);
+          mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-saturation', -0.25);
           mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-hue-rotate', 55);
-          mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-contrast', 0.06);
+          mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-contrast', 0.1);
         }
       }
     } catch (e) { /* capa a medio crear */ }
@@ -593,10 +597,20 @@
     for (var i = 0; i < filas.length; i++) {
       var tipo = filas[i].getAttribute('data-tipo');
       var span = filas[i].querySelector('span');
-      if (span) span.textContent = tipo === 'nieve' ? t('legendSnow', 'Nieve') : t('legendRain', 'Lluvia');
       // La fila del tipo activo brilla y la otra se atenúa; con aguanieve
       // brillan las dos; sin precipitación (null) ninguna se marca.
       var activa = precipTipo === 'aguanieve' || precipTipo === tipo;
+      // (dic-2026) Lectura de radar profesional: la fila activa lleva los
+      // mm/h reales del centro de la vista («Lluvia · 2,5 mm/h»), como los
+      // mapas de precipitación de MSN/meteociel de la referencia.
+      if (span) {
+        var mm = tipo === 'nieve' ? nieveMmH : lluviaMmH;
+        var texto = tipo === 'nieve' ? t('legendSnow', 'Nieve') : t('legendRain', 'Lluvia');
+        if (activa && mm > 0) {
+          texto += ' · ' + (mm < 0.1 ? '<0,1' : mm.toFixed(1).replace('.', ',')) + ' mm/h';
+        }
+        span.textContent = texto;
+      }
       filas[i].classList.toggle('activa', activa);
       filas[i].classList.toggle('inactiva', !activa && precipTipo != null);
     }

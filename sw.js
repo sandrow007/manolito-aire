@@ -569,12 +569,10 @@
 // sigue emulada. Cambian js/shadows-route.js, js/arboles-sevilla.js,
 // js/clima-2050-source.js, scripts/validate-target-geojson.mjs,
 // data/clima2050/target/ (marcador + README) e index.html (?v=).
-const VERSION = '2026-12-09-d-leyenda-sin-marco'; // la leyenda de lluvia/nieve se estiliza en línea desde js/lluvia.js: sin tarjeta, sin marco, microbarras abajo a la derecha
-// 2026-12-09-d: LEYENDA SIN TARJETA. El usuario seguía viendo la tarjeta
-// oscura vieja (grande, con marco, detrás del widget de la sombra) porque
-// el SW servía el style.css cacheado. Ahora js/lluvia.js aplica el estilo
-// EN LÍNEA al crear la leyenda: sin fondo ni borde, barras 34×5 px y texto
-// de 9 px, abajo a la derecha junto al botón ⓘ. Cambia js/lluvia.js.
+const VERSION = '2026-12-09-f-copo-navidad'; // el copo de nieve de la capa de lluvia es el ❅ de la nieve de Navidad (glifo con sombra), girando con su vaivén
+// 2026-12-09-f: COPO NAVIDEÑO. Los copos del canvas de precipitación eran
+// discos/brazos dibujados a mano; ahora es el mismo ❅ (U+2745) de
+// js/nieve-navidad.js, con sombra blanca y rotación propia. Cambia js/lluvia.js.
 // 2026-11-19-h: ÁRBOLES EZ COMPLETOS Y BIEN DIBUJADOS.
 // (1) Mapa lleno: tope por vista 30 -> 200 y fuera el filtro de separación
 //     entre copas (solo se descartan nodos a <1,2 m, o sea duplicados).

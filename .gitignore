@@ -36,3 +36,4 @@ poll-inline.js
 
 # datos intermedios generados por descargar_osm.py (solo vale el .geojson final)
 data/arboles-osm-sevilla.json
+1-s2.0-S2212095526003871-main.pdf

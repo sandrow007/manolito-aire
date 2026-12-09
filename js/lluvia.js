@@ -21,11 +21,11 @@
       celda de 0,4°: mover el mapa no repite llamadas). Gotas si llueve,
       copos si nieva (precip_tipo del Worker, o la regla de temperatura:
       ≤0 °C => nieve, ≤1,5 °C => aguanieve) y las dos cosas a media
-      intensidad con aguanieve. Los copos planean con vaivén, se posan con
-      fundido suave y, a partir de zoom 15, se dibujan con brazos: la
-      transición lluvia/aguanieve/nieve se lee nítida de cerca. Tope de
-      partículas para no gastar batería, ~30 fps, pausa con la pestaña
-      oculta y respeto total a prefers-reduced-motion (sin partículas).
+      intensidad con aguanieve. El copo es el MISMO ❅ de la nieve de
+      Navidad (js/nieve-navidad.js): planea con vaivén, gira sobre sí
+      mismo, se posa con fundido suave y a partir de zoom 15 crece.
+      Tope de partículas para no gastar batería, ~30 fps, pausa con la
+      pestaña oculta y respeto total a prefers-reduced-motion.
 
    Leyenda: con la casilla encendida flota abajo a la izquierda una tarjeta
    con DOS barras de intensidad, Lluvia (azul→verde→amarillo→rojo) y Nieve
@@ -211,37 +211,32 @@
     // solo tipo activo, ese lleva el 100 % de la opacidad de siempre.
     var reparto = precipTipo === 'aguanieve' ? 0.6 : 1;
     function opacidad(factor) {
-      // Radar profesional (dic-2026): la mancha se LEÍ como los mapas de
-      // precipitación de verdad. Opacidad alta de lejos, desvanecida entre
-      // zoom 8 y 11,5 para ceder el sitio a las partículas de cerca.
       return ['interpolate', ['linear'], ['zoom'],
-        8, (oscuro ? 0.55 : 0.6) * factor,
-        9.5, (oscuro ? 0.42 : 0.48) * factor,
+        8, (oscuro ? 0.62 : 0.6) * factor,
+        9.5, (oscuro ? 0.5 : 0.48) * factor,
         11.5, 0];
     }
     try {
       if (mapa.getLayer(CAPA_ID)) {
-        // LLUVIA: paleta nativa de OWM (azul→verde→amarillo→rojo) SIN
-        // desaturar, potenciada (saturación y contraste positivos) para que
-        // las bandas de intensidad se vean nítidas como en un radar
-        // profesional. Antes se grisaba todo (saturation -0,6) y en mapa
-        // claro apenas se leía.
-        // Modo oscuro: el canvas lleva filtro invert(1) hue-rotate(180)…
-        // (el hue se conserva, la luminosidad se invierte), así que la
-        // mancha "nace oscura" (brightness-max bajo) y tras el filtro las
-        // bandas lucen brillantes con sus colores nativos.
+        /* LLUVIA (dic-2026, v3): RADAR DE VERDAD en los dos temas. Las
+           bandas de OWM (azul→verde→amarillo→rojo) van NATIVAS y saturadas:
+           el filtro del canvas en modo oscuro es invert(1)+hue-rotate(180),
+           que CONSERVA el tono e invierte la luminosidad; por eso NO hay que
+           oscurecer la mancha como se hacía con las nubes (brightness-max
+           0,16-0,3 la lavaba a azul pálido: la "mierda de manchas grises"
+           de la captura). Con colores nativos el rojo sigue siendo rojo tras
+           el filtro, en claro y en oscuro. */
         mapa.setPaintProperty(CAPA_ID, 'raster-opacity', opacidad(reparto));
-        mapa.setPaintProperty(CAPA_ID, 'raster-brightness-max', oscuro ? 0.3 : 1);
+        mapa.setPaintProperty(CAPA_ID, 'raster-brightness-max', 1);
         mapa.setPaintProperty(CAPA_ID, 'raster-brightness-min', 0);
-        mapa.setPaintProperty(CAPA_ID, 'raster-saturation', oscuro ? 0.35 : 0.25);
+        mapa.setPaintProperty(CAPA_ID, 'raster-saturation', 0.25);
         mapa.setPaintProperty(CAPA_ID, 'raster-hue-rotate', 0);
-        mapa.setPaintProperty(CAPA_ID, 'raster-contrast', oscuro ? 0.22 : 0.18);
+        mapa.setPaintProperty(CAPA_ID, 'raster-contrast', 0.18);
       }
       if (mapa.getLayer(CAPA_NIEVE_ID)) {
-        // NIEVE: la misma tesela azul de OWM se gira hacia hielo/cian/lavanda
-        // y se aclara (brightness-min alto = blancos brillantes), como las
-        // paletas de nieve de los radares profesionales. En modo oscuro nace
-        // más oscura aún para lucir MÁS blanca que la lluvia tras el invert().
+        /* NIEVE: claro = paleta hielo/cian/lavanda aclarada; oscuro = nace
+           oscura para lucir BLANCA tras el invert() (caso especial, porque
+           la nieve se lee por luminosidad, no por tono). */
         mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-opacity', opacidad(reparto));
         if (oscuro) {
           mapa.setPaintProperty(CAPA_NIEVE_ID, 'raster-brightness-max', 0.12);
@@ -503,11 +498,14 @@
       ctx.stroke();
     }
 
-    // Copos de nieve: blancos, lentos y con vaivén; se posan con un fundido
-    // suave en el último tramo. A zoom ≥15 se dibujan con seis brazos
-    // (nítidos); por debajo, discos blandos con halo. El canvas va sobre el
-    // mapa sin filtro: el blanco luce igual en modo claro y oscuro.
-    var nitido = mapa && mapa.getZoom() >= ZOOM_COPOS_NITIDOS;
+    // Copos de nieve (dic-2026): el MISMO ❅ de la nieve de Navidad
+    // (js/nieve-navidad.js, glifo U+2745 con sombra blanca), dibujado en el
+    // canvas girando sobre sí mismo con su vaivén y fundido al posarse. De
+    // lejos cae pequeño y suave; de cerca (zoom ≥15) crece con el detalle.
+    // El canvas va sobre el mapa sin filtro: el blanco luce igual en modo
+    // claro y oscuro.
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     for (var c = 0; c < copos.length; c++) {
       var f = copos[c];
       f.fase += dt * 1.6;
@@ -519,31 +517,15 @@
       // Fundido al posarse: el 12 % final de la caída baja la opacidad.
       var fundido = Math.min(1, Math.max(0, (h - f.y) / (h * 0.12)));
       var aC = f.alfa * (0.35 + 0.65 * fundido);
-      if (nitido) {
-        ctx.strokeStyle = 'rgba(255,255,255,' + aC.toFixed(3) + ')';
-        ctx.lineWidth = Math.max(1, 0.9 * dpr);
-        ctx.beginPath();
-        for (var b = 0; b < 3; b++) {
-          var a0 = f.ang + b * Math.PI / 3;
-          var dx = Math.cos(a0) * f.r * 1.9, dy = Math.sin(a0) * f.r * 1.9;
-          ctx.moveTo(f.x - dx, f.y - dy);
-          ctx.lineTo(f.x + dx, f.y + dy);
-        }
-        ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,' + Math.min(1, aC + 0.15).toFixed(3) + ')';
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, Math.max(0.8, f.r * 0.45), 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.fillStyle = 'rgba(255,255,255,' + (aC * 0.35).toFixed(3) + ')';
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r * 2.1, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,' + aC.toFixed(3) + ')';
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.ang);
+      ctx.font = (f.r * 3.2).toFixed(1) + 'px "Segoe UI",system-ui,sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,' + aC.toFixed(3) + ')';
+      ctx.shadowColor = 'rgba(255,255,255,0.55)';
+      ctx.shadowBlur = 6 * dpr;
+      ctx.fillText('\u2745', 0, 0); // ❅
+      ctx.restore();
     }
   }
 

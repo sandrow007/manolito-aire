@@ -569,17 +569,12 @@
 // sigue emulada. Cambian js/shadows-route.js, js/arboles-sevilla.js,
 // js/clima-2050-source.js, scripts/validate-target-geojson.mjs,
 // data/clima2050/target/ (marcador + README) e index.html (?v=).
-const VERSION = '2026-12-09-c-radar-pro'; // lluvia/nieve con paleta de radar (azul→verde→amarillo→rojo, mm/h en la leyenda); ocultos título y barra de estado; CO2 en píldora de una línea; widget solar a la esquina inferior derecha
-// 2026-12-09-c: RADAR PROFESIONAL. La mancha de lluvia/nieve deja de
-// grisarse (raster-saturation -0,6 hacía que en mapa claro apenas se
-// viera): ahora luce la paleta nativa de OWM potenciada (saturación y
-// contraste positivos), y en modo oscuro nace oscura para brillar tras el
-// invert() del canvas. La leyenda muestra los mm/h reales del centro de la
-// vista («Lluvia · 2,5 mm/h»). Además: el título «Ruta y sombras 3D» y la
-// barra de estado quedan visualmente ocultos (siguen para lectores de
-// pantalla), la encuesta de CO2 es una píldora de una sola línea y el
-// widget solar se reubica a la esquina inferior derecha del mapa.
-// Cambian js/lluvia.js, js/co2.js, css/style.css e index.html (?v=).
+const VERSION = '2026-12-09-d-leyenda-sin-marco'; // la leyenda de lluvia/nieve se estiliza en línea desde js/lluvia.js: sin tarjeta, sin marco, microbarras abajo a la derecha
+// 2026-12-09-d: LEYENDA SIN TARJETA. El usuario seguía viendo la tarjeta
+// oscura vieja (grande, con marco, detrás del widget de la sombra) porque
+// el SW servía el style.css cacheado. Ahora js/lluvia.js aplica el estilo
+// EN LÍNEA al crear la leyenda: sin fondo ni borde, barras 34×5 px y texto
+// de 9 px, abajo a la derecha junto al botón ⓘ. Cambia js/lluvia.js.
 // 2026-11-19-h: ÁRBOLES EZ COMPLETOS Y BIEN DIBUJADOS.
 // (1) Mapa lleno: tope por vista 30 -> 200 y fuera el filtro de separación
 //     entre copas (solo se descartan nodos a <1,2 m, o sea duplicados).

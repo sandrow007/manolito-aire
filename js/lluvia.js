@@ -583,6 +583,30 @@
       leyenda.innerHTML =
         '<div class="rs-leyenda-precip-fila" data-tipo="lluvia"><i class="rs-leyenda-barra rs-leyenda-barra-lluvia"></i><span></span></div>' +
         '<div class="rs-leyenda-precip-fila" data-tipo="nieve"><i class="rs-leyenda-barra rs-leyenda-barra-nieve"></i><span></span></div>';
+      /* (dic-2026, v2) El estilo se aplica EN LÍNEA, no por hoja CSS: el
+         Service Worker cachea css/style.css y el usuario veía la tarjeta
+         vieja (grande, con marco oscuro detrás del widget de la sombra).
+         Así no depende de ninguna caché: sin tarjeta, sin marco, solo las
+         dos microbarras con texto diminuto, abajo a la derecha junto al
+         botón ⓘ, lejos del widget de la sombra. */
+      leyenda.style.cssText = 'position:absolute;z-index:4;right:58px;bottom:44px;display:flex;'
+        + 'flex-direction:column;gap:2px;pointer-events:none;'
+        + 'font:600 9px/1.1 "Segoe UI",system-ui,sans-serif;color:#fff;'
+        + 'text-shadow:0 1px 2px rgba(0,0,0,.75);letter-spacing:.01em;';
+      var filas = leyenda.querySelectorAll('.rs-leyenda-precip-fila');
+      var estilosBarra = {
+        lluvia: 'linear-gradient(90deg,#bfe3f2,#4aa3df,#2e8b57,#e8d44d,#d94f30)',
+        nieve: 'linear-gradient(90deg,#ffffff,#d9f1ff,#9fd4f5,#b8a7e8)'
+      };
+      for (var i = 0; i < filas.length; i++) {
+        filas[i].style.cssText = 'display:flex;align-items:center;gap:4px;transition:opacity .25s ease;';
+        var barra = filas[i].querySelector('.rs-leyenda-barra');
+        if (barra) {
+          barra.style.cssText = 'display:inline-block;width:34px;height:5px;border-radius:3px;'
+            + 'box-shadow:0 0 0 1px rgba(255,255,255,.35);background:'
+            + estilosBarra[filas[i].getAttribute('data-tipo')] + ';';
+        }
+      }
       cont.appendChild(leyenda);
       return true;
     } catch (e) { leyenda = null; return false; }

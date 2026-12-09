@@ -6324,6 +6324,22 @@ body.modo-accesible #main-content .rs-form #rsDestino{
    Solo aplica cuando la etiqueta ha sido movida dentro de .map-wrap por
    shadows-route.js (fijarTarjetaRutaFlotante); fuera del mapa todo sigue
    exactamente como antes. */
+/* (dic-2026) Petición expresa del usuario: el título «Ruta y sombras 3D» y
+   la barra de estado («Calculando ruta real…») NO se ven nunca fuera del
+   mapa. Siguen en el DOM (visualmente ocultos) para que role="status" y los
+   lectores de pantalla continúen anunciando el estado del cálculo. La
+   tarjeta flotante .rs-status-ruta DENTRO del mapa se mantiene intacta. */
+#main-content .map-head .map-title{
+  position:absolute !important; width:1px !important; height:1px !important;
+  margin:-1px !important; padding:0 !important; overflow:hidden !important;
+  clip-path:inset(50%) !important; white-space:nowrap !important;
+}
+#main-content .rs-status-toggle:not(:has(#rsStatus.rs-status-ruta)){
+  position:absolute !important; width:1px !important; height:1px !important;
+  margin:0 !important; padding:0 !important; overflow:hidden !important;
+  clip-path:inset(50%) !important; white-space:nowrap !important;
+  border:0 !important;
+}
 #main-content .map-wrap .rs-status-toggle:has(#rsStatus.rs-status-ruta){
   position:absolute; top:48px; left:12px; z-index:30;
   width:max-content; max-width:min(420px, calc(100% - 110px));

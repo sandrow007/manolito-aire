@@ -3085,7 +3085,7 @@
       // las librerias y shadows-route lo llama cuando enseña la distancia.
       cargaMapaSombrasPromise = Promise.all([
         cargarScript('js/a11y-guia.js'),
-        cargarScript('js/co2.js?v=co2-fuera-mapa-20261126'),
+        cargarScript('js/co2.js?v=co2-pildora-una-linea-20261209'),
         cargarScript('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'),
         cargarScript('https://unpkg.com/@turf/turf@6.5.0/turf.min.js'),
         cargarScript('https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.min.js'),
@@ -4416,13 +4416,22 @@ svg#map #mk:focus,svg#map #mk:focus-visible{outline:none!important}
   function positionOverlay(){
     var expanded=syncOverlayParent();
     var r=routeMap.getBoundingClientRect();
-    var scale=Math.min(1,r.width/390,r.height/460);
+    /* (dic-2026) Petición expresa del usuario: el widget solar va en la
+       esquina INFERIOR DERECHA del mapa (hueco marcado, junto al botón ⓘ),
+       más pequeño y compacto, sin chocar con la sombra ni su cálculo que
+       ocupan la zona inferior-izquierda. COMPACT escala el SVG entero. */
+    var COMPACT=0.62;
+    var scale=Math.min(1,r.width/390,r.height/460)*COMPACT;
     var mapWrap=routeMap.parentElement;
     var wrapRect=expanded?mapWrap.getBoundingClientRect():null;
+    var margenDerecho=64,margenAbajo=10;
+    var left=expanded
+      ?r.right-wrapRect.left-margenDerecho-390*scale
+      :r.left+window.scrollX+r.width-margenDerecho-390*scale;
     root.style.width=(390*scale)+'px';
     root.style.height=(460*scale)+'px';
-    root.style.left=(expanded?r.left-wrapRect.left:r.left+window.scrollX)+'px';
-    root.style.top=(expanded?r.bottom-wrapRect.top-460*scale:r.bottom+window.scrollY-460*scale)+'px';
+    root.style.left=left+'px';
+    root.style.top=(expanded?r.bottom-wrapRect.top-margenAbajo-460*scale:r.bottom+window.scrollY-margenAbajo-460*scale)+'px';
     root.style.visibility='visible';
   }
   var queued=false;

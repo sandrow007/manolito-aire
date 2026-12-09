@@ -89,36 +89,37 @@ window.ManolitCO2 = (function () {
 
   function inyectarEstilos() {
     if (document.getElementById('co2-estilos')) return;
-    /* (nov-2026) Compacto, discreto y centrado sobre el mapa: flota bajo el
-       buscador sin alterar el layout (posición absoluta) y su altura es
-       invariable: la franja del resultado está reservada desde el principio
-       (visibility, no display), así elegir un medio nunca reescala la caja. */
+    /* (dic-2026) Petición expresa del usuario: la encuesta es una PÍLDORA
+       de UNA SOLA LÍNEA, pequeña y flotante sobre el mapa. Pregunta,
+       opciones y resultado comparten la misma fila (sin nada debajo);
+       al elegir, el resultado sustituye a la pregunta en la misma línea. */
     var css = ''
       + '.co2-caja{position:absolute;left:50%;transform:translateX(-50%);z-index:29;'
-      + 'margin:0;padding:7px 11px;max-width:min(360px,calc(100% - 24px));box-sizing:border-box;'
-      + 'border:1px solid rgba(255,255,255,.12);border-top-color:rgba(255,255,255,.22);'
-      + 'border-radius:12px;background:linear-gradient(160deg,rgba(23,28,36,.78) 0%,rgba(15,20,28,.86) 100%);'
-      + 'backdrop-filter:blur(12px) saturate(150%);-webkit-backdrop-filter:blur(12px) saturate(150%);'
-      + 'box-shadow:0 6px 18px rgba(6,12,20,.25),inset 0 1px 0 rgba(255,255,255,.08);'
-      + 'color:#e7edf3;font-family:\'Segoe UI\',system-ui,-apple-system,sans-serif;font-size:11px;line-height:1.35}'
-      + '.co2-pregunta{margin:0 0 5px;color:#fff;font-weight:600;font-size:11px;letter-spacing:-.01em;'
-      + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-      + '.co2-opciones{display:flex;flex-wrap:wrap;gap:4px}'
+      + 'display:flex;align-items:center;gap:6px;white-space:nowrap;'
+      + 'margin:0;padding:3px 9px;max-width:calc(100% - 24px);box-sizing:border-box;'
+      + 'border:1px solid rgba(255,255,255,.12);'
+      + 'border-radius:999px;background:rgba(15,20,28,.82);'
+      + 'backdrop-filter:blur(10px) saturate(150%);-webkit-backdrop-filter:blur(10px) saturate(150%);'
+      + 'box-shadow:0 4px 12px rgba(6,12,20,.25);'
+      + 'color:#e7edf3;font-family:\'Segoe UI\',system-ui,-apple-system,sans-serif;font-size:10px;line-height:1.2}'
+      + '.co2-pregunta{margin:0;color:#fff;font-weight:600;font-size:10px;'
+      + 'max-width:180px;overflow:hidden;text-overflow:ellipsis}'
+      + '.co2-opciones{display:flex;flex-wrap:nowrap;gap:3px}'
       + '.co2-opcion{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#d5dee7;'
-      + 'border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:600;cursor:pointer;'
+      + 'border-radius:999px;padding:1px 7px;font-size:9.5px;font-weight:600;cursor:pointer;line-height:1.4;'
       + 'transition:background .16s ease,border-color .16s ease,color .16s ease}'
       + '.co2-opcion:hover{border-color:rgba(230,161,0,.6);color:#E6A100}'
       + '.co2-opcion.activa{background:#E6A100;border-color:#E6A100;color:#1a1005}'
-      /* Franja del resultado: altura fija reservada desde el inicio; solo se
-         hace visible al elegir, sin cambiar nunca el tamaño de la caja. */
-      + '.co2-resultado{height:2.6em;margin:4px 0 0;overflow:hidden;color:#7ee2a8;font-weight:600;'
-      + 'font-size:10.5px;line-height:1.3;visibility:hidden}'
-      + '.co2-resultado.visible{visibility:visible}'
+      + '.co2-resultado{display:none;margin:0;color:#7ee2a8;font-weight:600;font-size:10px;'
+      + 'max-width:260px;overflow:hidden;text-overflow:ellipsis}'
+      + '.co2-resultado.visible{display:inline}'
+      + '.co2-caja:has(.co2-resultado.visible) .co2-pregunta{display:none}'
+      + '.co2-nota{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'
       + '@media (max-width:640px){'
-      + '.co2-caja{padding:6px 9px;max-width:calc(100% - 16px)}'
-      + '.co2-pregunta{font-size:10.5px}'
-      + '.co2-opcion{padding:2px 7px;font-size:10px}'
-      + '.co2-resultado{font-size:10px;height:2.6em}'
+      + '.co2-caja{padding:3px 7px;gap:4px;max-width:calc(100% - 16px);font-size:9.5px}'
+      + '.co2-pregunta{font-size:9.5px;max-width:110px}'
+      + '.co2-opcion{padding:1px 6px;font-size:9px}'
+      + '.co2-resultado{font-size:9.5px;max-width:150px}'
       + '}';
     var style = document.createElement('style');
     style.id = 'co2-estilos';
@@ -175,6 +176,7 @@ window.ManolitCO2 = (function () {
         boton.setAttribute('aria-pressed', 'true');
         resultado.textContent = textoResultado(op.id);
         resultado.hidden = false;
+        resultado.classList.add('visible');
         programarDesvanecer();
       });
       grupo.appendChild(boton);
@@ -183,6 +185,7 @@ window.ManolitCO2 = (function () {
     if (medioSeleccionado) {
       resultado.textContent = textoResultado(medioSeleccionado);
       resultado.hidden = false;
+      resultado.classList.add('visible');
     }
 
     caja.appendChild(grupo);

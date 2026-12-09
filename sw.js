@@ -569,10 +569,18 @@
 // sigue emulada. Cambian js/shadows-route.js, js/arboles-sevilla.js,
 // js/clima-2050-source.js, scripts/validate-target-geojson.mjs,
 // data/clima2050/target/ (marcador + README) e index.html (?v=).
-const VERSION = '2026-12-09-f-copo-navidad'; // el copo de nieve de la capa de lluvia es el ❅ de la nieve de Navidad (glifo con sombra), girando con su vaivén
-// 2026-12-09-f: COPO NAVIDEÑO. Los copos del canvas de precipitación eran
-// discos/brazos dibujados a mano; ahora es el mismo ❅ (U+2745) de
-// js/nieve-navidad.js, con sombra blanca y rotación propia. Cambia js/lluvia.js.
+const VERSION = '2026-12-09-g-indices-target'; // esquema TARGET alineado con Sola-Caraballo et al. (h_gt_tt, hne, cdh, scores H/V 0-3) + procesador scripts/target/procesar_target_clima2050.py
+// 2026-12-09-g: MARCO DEL ARTÍCULO COMPLETO. El GeoJSON TARGET ahora lleva
+// los tres índices de peligrosidad de Sola-Caraballo et al. (2026), Urban
+// Climate 70:103156 (Tabla 4): h_gt_tt (horas >40 °C, mortalidad), hne
+// (exceso nocturno >24 °C, °C·h) y cdh (grados-hora >22 °C), con
+// hazard_index = score H (0-3) y vulnerability_index = score V (0-3)
+// binarios contra P80/P20 residencial, y filtro de exposición por densidad
+// ≥1200 hab/km². Nuevo procesador offline
+// scripts/target/procesar_target_clima2050.py; popup e informe muestran los
+// índices; el validador y los tests aceptan los campos nuevos.
+// Cambian js/clima-2050-source.js, js/clima-2050.js, tests/fixtures/,
+// tests/clima-2050-source.test.mjs, scripts/target/ y los README de target.
 // 2026-11-19-h: ÁRBOLES EZ COMPLETOS Y BIEN DIBUJADOS.
 // (1) Mapa lleno: tope por vista 30 -> 200 y fuera el filtro de separación
 //     entre copas (solo se descartan nodos a <1,2 m, o sea duplicados).

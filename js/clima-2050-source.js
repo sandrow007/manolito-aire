@@ -100,10 +100,17 @@
        - geometry: Polygon o MultiPolygon con coordinates.
        - properties.municipio: string no vacío.
        - properties.area: string no vacío.
-       - properties.risk_level: entero 0-3.
+       - properties.risk_level: entero 0-3 (= score H del marco:
+         nº de índices de peligrosidad en o sobre el P80 residencial).
      Capacidad opcional (si vienen deben ser números; si faltan, la UI dice
-     "no disponible" y no inventa nada):
-       dias40, noches_tropicales, hazard_index, vulnerability_index.
+     "no disponible" y no inventa nada). La primera fila son los índices del
+     marco de Sola-Caraballo et al. (2026), con los umbrales de Sevilla:
+       h_gt_tt (horas >40 °C), hne (exceso nocturno >24 °C, °C·h),
+       cdh (grados-hora >22 °C), hazard_index (score H, 0-3),
+       vulnerability_index (score V, 0-3), densidad_hab_km2,
+       renta_media_ud, mayores65_pct, pct_antes_1979,
+       dias40 (días con máxima >40 °C), noches_tropicales (suplemento
+       legado, noches Tmin>20 °C: NO es el HNe).
      Metadatos del análisis (se leen de collection.metadata, de miembros de
      la colección o de las propiedades de las features; en ese orden):
        source: "TARGET", scenario: "RCP4.5" | "SSP2-4.5", year: 2050,
@@ -159,7 +166,8 @@
       if (typeof p.area !== 'string' || !p.area.trim()) errores.push(pref + ': falta area (string no vacío)');
       var r = Number(p.risk_level);
       if (!isFinite(r) || r < 0 || r > 3 || Math.floor(r) !== r) errores.push(pref + ': risk_level debe ser entero 0-3');
-      var opcionales = ['dias40', 'noches_tropicales', 'hazard_index', 'vulnerability_index'];
+      var opcionales = ['dias40', 'noches_tropicales', 'hazard_index', 'vulnerability_index',
+        'h_gt_tt', 'hne', 'cdh', 'densidad_hab_km2', 'renta_media_ud', 'mayores65_pct', 'pct_antes_1979'];
       for (var k = 0; k < opcionales.length; k++) {
         var campo = opcionales[k];
         if (p[campo] != null && p[campo] !== '' && !isFinite(Number(p[campo]))) {
@@ -189,6 +197,13 @@
       vulnerability_index: numeroOpcional(p.vulnerability_index),
       dias40: numeroOpcional(p.dias40),
       noches_tropicales: numeroOpcional(p.noches_tropicales),
+      h_gt_tt: numeroOpcional(p.h_gt_tt),
+      hne: numeroOpcional(p.hne),
+      cdh: numeroOpcional(p.cdh),
+      densidad_hab_km2: numeroOpcional(p.densidad_hab_km2),
+      renta_media_ud: numeroOpcional(p.renta_media_ud),
+      mayores65_pct: numeroOpcional(p.mayores65_pct),
+      pct_antes_1979: numeroOpcional(p.pct_antes_1979),
       metadata: null
     };
   }

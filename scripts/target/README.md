@@ -68,9 +68,38 @@ Para que el archivo TARGET encaje con esas unidades:
 Un `FeatureCollection` GeoJSON con el esquema descrito en
 [`data/clima2050/target/README.md`](../../data/clima2050/target/README.md):
 obligatorias `municipio`, `area`, `risk_level` (0–3); opcionales `dias40`,
-`noches_tropicales`, `hazard_index`, `vulnerability_index`; metadatos
+`noches_tropicales`, `hazard_index`, `vulnerability_index`, más los índices
+continuos del marco (`h_gt_tt`, `hne`, `cdh`), la densidad de exposición
+(`densidad_hab_km2`) y las medidas oficiales de vulnerabilidad
+(`renta_media_ud`, `mayores65_pct`, `pct_antes_1979`); metadatos
 `source: "TARGET"`, `scenario: "RCP4.5"` o `"SSP2-4.5"`, `year: 2050`,
 `resolution_m: 100`.
+
+## Procesador incluido (dic-2026)
+
+`scripts/target/procesar_target_clima2050.py` aplica EXACTAMENTE el marco
+del artículo (Sola-Caraballo et al., 2026, Urban Climate 70, 103156,
+Tabla 4): índices **H>Tt (horas >40 °C)**, **HNe (exceso >24 °C nocturno,
+°C·h)** y **CDH (grados-hora >22 °C)** por celda de 100 m, agregados a cada
+zona por media; filtro de exposición por densidad ≥1200 hab/km² (si se
+aporta el CSV de población); binarios de cada índice contra su P80 (y de la
+renta contra el P20) calculados sobre las distribuciones RESIDENCIALES; y
+los scores **H (0–3) → risk_level** y **V (0–3) → vulnerability_index**, sin
+pesos. Los percentiles aplicados quedan documentados en `metadata`.
+
+```bash
+python scripts/target/procesar_target_clima2050.py \
+    --grid salida_target_grid.geojson \
+    --master data/andalucia_clima_2050.geojson \
+    --poblacion poblacion_seccion.csv \
+    --salida data/clima2050/target/clima_2050_target.geojson
+```
+
+El `--grid` es un GeoJSON de celdas de 100 m con `properties.horas`
+(lista horaria de temperatura del aire °C) y `metadata.hora_inicio`
+(ISO). Los campos de vulnerabilidad se leen del master si ya cruzaron con
+`preprocesar_ine_vulnerabilidad.py`. Nada se inventa: celdas sin serie no
+cuentan y zonas sin celda quedan fuera del archivo.
 
 ## Comando de importación
 

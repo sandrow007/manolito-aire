@@ -17,8 +17,12 @@
         "risk_level": 2,
         "dias40": 47,
         "noches_tropicales": 58,
-        "hazard_index": 0.71,
-        "vulnerability_index": 0.42
+        "hazard_index": 2,
+        "vulnerability_index": 1,
+        "h_gt_tt": 23,
+        "hne": 61.5,
+        "cdh": 512.3,
+        "densidad_hab_km2": 1870.4
       },
       "geometry": {
         "type": "Polygon",

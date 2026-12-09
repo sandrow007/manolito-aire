@@ -45,8 +45,15 @@ test('target válido: carga el fixture, normaliza y no inventa dias40 ausente', 
   assert.equal(r.features[0].source, 'target');
   assert.equal(r.features[0].dias40, fixture.features[0].properties.dias40);
   assert.equal(r.features[0].hazard_index, fixture.features[0].properties.hazard_index);
-  // Segunda feature del fixture: SIN dias40 → null, jamás derivado.
+  assert.equal(r.features[0].h_gt_tt, fixture.features[0].properties.h_gt_tt);
+  assert.equal(r.features[0].hne, fixture.features[0].properties.hne);
+  assert.equal(r.features[0].cdh, fixture.features[0].properties.cdh);
+  assert.equal(r.features[0].densidad_hab_km2, fixture.features[0].properties.densidad_hab_km2);
+  // Segunda feature del fixture: SIN dias40 ni índices nuevos → null, jamás derivado.
   assert.equal(r.features[1].dias40, null);
+  assert.equal(r.features[1].h_gt_tt, null);
+  assert.equal(r.features[1].hne, null);
+  assert.equal(r.features[1].cdh, null);
   assert.equal(r.features[1].risk_level, fixture.features[1].properties.risk_level);
 });
 

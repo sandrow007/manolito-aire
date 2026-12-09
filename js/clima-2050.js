@@ -598,9 +598,12 @@
     // pinta ni un cero ni un guion que parezcan una medida.
     if (z.fuente === 'target') {
       var filaTarget = [];
-      if (z.noches != null) filaTarget.push('Noches tropicales: ' + z.noches + ' al año (TARGET).');
-      if (z.hazard != null) filaTarget.push('Índice de peligrosidad (hazard_index): ' + z.hazard.toLocaleString('es-ES') + ' (TARGET).');
-      if (z.vulnerabilidadIndice != null) filaTarget.push('Índice de vulnerabilidad (vulnerability_index): ' + z.vulnerabilidadIndice.toLocaleString('es-ES') + ' (TARGET).');
+      if (z.noches != null) filaTarget.push('Noches tropicales: ' + z.noches + ' al año (legado, TARGET).');
+      if (z.hazard != null) filaTarget.push('Peligrosidad (score H, 0-3): ' + z.hazard.toLocaleString('es-ES') + ' (TARGET).');
+      if (z.vulnerabilidadIndice != null) filaTarget.push('Vulnerabilidad (score V, 0-3): ' + z.vulnerabilidadIndice.toLocaleString('es-ES') + ' (TARGET).');
+      if (z.hGtTt != null) filaTarget.push('Horas sobre 40 °C (umbral de mortalidad): ' + z.hGtTt.toLocaleString('es-ES') + ' h (TARGET).');
+      if (z.hne != null) filaTarget.push('Estrés nocturno (exceso sobre 24 °C): ' + z.hne.toLocaleString('es-ES') + ' °C·h (TARGET).');
+      if (z.cdh != null) filaTarget.push('Grados-hora de refrigeración (sobre 22 °C): ' + z.cdh.toLocaleString('es-ES') + ' °C·h (TARGET).');
       if (filaTarget.length) {
         doc.setFont('helvetica', 'normal');
         doc.setTextColor.apply(doc, tinta);
@@ -720,9 +723,12 @@
     // Datos TARGET opcionales: solo si el archivo los trae.
     var extraTarget = '';
     if (z.fuente === 'target') {
-      if (z.noches != null) extraTarget += 'Noches tropicales: ' + z.noches + ' al año (TARGET). ';
-      if (z.hazard != null) extraTarget += 'Índice de peligrosidad: ' + z.hazard.toLocaleString('es-ES') + ' (TARGET). ';
-      if (z.vulnerabilidadIndice != null) extraTarget += 'Índice de vulnerabilidad: ' + z.vulnerabilidadIndice.toLocaleString('es-ES') + ' (TARGET). ';
+      if (z.noches != null) extraTarget += 'Noches tropicales: ' + z.noches + ' al año (legado, TARGET). ';
+      if (z.hazard != null) extraTarget += 'Peligrosidad (score H, 0-3): ' + z.hazard.toLocaleString('es-ES') + ' (TARGET). ';
+      if (z.vulnerabilidadIndice != null) extraTarget += 'Vulnerabilidad (score V, 0-3): ' + z.vulnerabilidadIndice.toLocaleString('es-ES') + ' (TARGET). ';
+      if (z.hGtTt != null) extraTarget += 'Horas sobre 40 °C (umbral de mortalidad): ' + z.hGtTt.toLocaleString('es-ES') + ' h (TARGET). ';
+      if (z.hne != null) extraTarget += 'Estrés nocturno (exceso sobre 24 °C): ' + z.hne.toLocaleString('es-ES') + ' °C·h (TARGET). ';
+      if (z.cdh != null) extraTarget += 'Grados-hora de refrigeración (sobre 22 °C): ' + z.cdh.toLocaleString('es-ES') + ' °C·h (TARGET). ';
       if (extraTarget) extraTarget = '<p>' + escaparHtml(extraTarget.trim()) + '</p>';
     }
     // Bloque de vulnerabilidad para el respaldo imprimible: solo si hay datos.
@@ -846,6 +852,12 @@
     var noches = esTarget() ? leerNumero(p.noches_tropicales) : null;
     var hazard = esTarget() ? leerNumero(p.hazard_index) : null;
     var vulnerabilidadIndice = esTarget() ? leerNumero(p.vulnerability_index) : null;
+    // ÍNDICES CONTINUOS DEL MARCO (Sola-Caraballo et al., 2026, Tabla 4):
+    // h_gt_tt (horas >40 °C, mortalidad), hne (exceso nocturno >24 °C, °C·h)
+    // y cdh (grados-hora >22 °C, demanda de refrigeración).
+    var hGtTt = esTarget() ? leerNumero(p.h_gt_tt) : null;
+    var hne = esTarget() ? leerNumero(p.hne) : null;
+    var cdh = esTarget() ? leerNumero(p.cdh) : null;
     var acento = nivelInfo ? nivelInfo.acento : '#888';
     // Título unificado: "Municipio - Area" (formato del Paso 3).
     var titulo = municipio + ' - ' + area;
@@ -876,6 +888,9 @@
       noches: noches,
       hazard: hazard,
       vulnerabilidadIndice: vulnerabilidadIndice,
+      hGtTt: hGtTt,
+      hne: hne,
+      cdh: cdh,
       centro: e.lngLat ? [Number(e.lngLat.lng), Number(e.lngLat.lat)] : null
     };
     // Bloque de vulnerabilidad: solo si hay algún dato real. Cada línea es
@@ -885,13 +900,16 @@
     if (mayores != null) vuln += 'Personas de 65 años o más: <strong>' + formatearPct(mayores) + '</strong><br>';
     if (antiguedad != null) vuln += 'Viviendas anteriores a 1979: <strong>' + formatearPct(antiguedad) + '</strong><br>';
     if (vuln) vuln = '<span style="display:block;margin-top:4px;padding-top:4px;border-top:1px solid #e2e5e9">' + vuln + '</span>';
-    // Bloque TARGET: indicadores extra de la simulación, solo los que el
-    // archivo declare para esta zona (mismo estilo discreto que el bloque de
-    // vulnerabilidad).
+    // Bloque TARGET: indicadores de la simulación, solo los que el archivo
+    // declare para esta zona (mismo estilo discreto que el bloque de
+    // vulnerabilidad). Los scores llevan su significado (0-3).
     var extrasTarget = '';
-    if (noches != null) extrasTarget += 'Noches tropicales: <strong>' + noches + '</strong> al año<br>';
-    if (hazard != null) extrasTarget += 'Índice de peligrosidad: <strong>' + hazard.toLocaleString('es-ES') + '</strong><br>';
-    if (vulnerabilidadIndice != null) extrasTarget += 'Índice de vulnerabilidad: <strong>' + vulnerabilidadIndice.toLocaleString('es-ES') + '</strong><br>';
+    if (noches != null) extrasTarget += 'Noches tropicales: <strong>' + noches + '</strong> al año (legado)<br>';
+    if (hazard != null) extrasTarget += 'Peligrosidad (score H, 0-3): <strong>' + hazard + '</strong><br>';
+    if (vulnerabilidadIndice != null) extrasTarget += 'Vulnerabilidad (score V, 0-3): <strong>' + vulnerabilidadIndice + '</strong><br>';
+    if (hGtTt != null) extrasTarget += 'Horas sobre 40 °C (umbral de mortalidad): <strong>' + hGtTt.toLocaleString('es-ES') + '</strong> h<br>';
+    if (hne != null) extrasTarget += 'Estrés nocturno (exceso sobre 24 °C): <strong>' + hne.toLocaleString('es-ES') + '</strong> °C·h<br>';
+    if (cdh != null) extrasTarget += 'Grados-hora de refrigeración (sobre 22 °C): <strong>' + cdh.toLocaleString('es-ES') + '</strong> °C·h<br>';
     if (extrasTarget) extrasTarget = '<span style="display:block;margin-top:4px;padding-top:4px;border-top:1px solid #e2e5e9">' + extrasTarget + '</span>';
     // Color de texto EXPLÍCITO y oscuro (#16181d): el popup de MapLibre es
     // blanco y, sin esto, heredaba el color claro del tema oscuro de FUERA

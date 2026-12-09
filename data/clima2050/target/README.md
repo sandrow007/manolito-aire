@@ -35,14 +35,32 @@ Obligatorias en `properties` de cada feature:
 | `area`       | string         | Nombre de la zona/área               |
 | `risk_level` | entero 0–3     | Clase ordinal de riesgo              |
 
-Opcionales (si faltan, la web muestra "no disponible" y no inventa nada):
+Opcionales (si faltan, la web muestra "no disponible" y no inventa nada).
+El primer bloque son los índices del marco de Sola-Caraballo et al. (2026),
+Urban Climate 70:103156, con los umbrales de Sevilla (Tabla 4 del artículo):
 
-| Propiedad             | Tipo   | Descripción                            |
-| --------------------- | ------ | -------------------------------------- |
-| `dias40`              | número | Días al año >40 °C (simulación TARGET) |
-| `noches_tropicales`   | número | Noches tropicales al año               |
-| `hazard_index`        | número | Índice de peligrosidad                 |
-| `vulnerability_index` | número | Índice de vulnerabilidad               |
+| Propiedad             | Tipo   | Descripción                                         |
+| --------------------- | ------ | --------------------------------------------------- |
+| `hazard_index`        | número | Score H (0–3): nº de índices ≥ P80 residencial      |
+| `vulnerability_index` | número | Score V (0–3): nº de indicadores en su umbral       |
+| `h_gt_tt`             | número | Horas >40 °C (umbral de mortalidad provincial)      |
+| `hne`                 | número | Estrés nocturno: exceso >24 °C en horas nocturnas (°C·h) |
+| `cdh`                 | número | Grados-hora >22 °C (demanda de refrigeración)       |
+| `dias40`              | número | Días con máxima >40 °C                              |
+| `noches_tropicales`   | número | Legado: noches Tmin>20 °C (NO es el HNe)            |
+| `densidad_hab_km2`    | número | Densidad de población (filtro de exposición)        |
+| `renta_media_ud`      | número | Renta media por unidad de consumo (INE)             |
+| `mayores65_pct`       | número | % de personas de 65 años o más (INE)                |
+| `pct_antes_1979`      | número | % de viviendas anteriores a 1979 (Catastro, NBE-79) |
+
+`risk_level` es el score H (0–3) del marco: número de índices de
+peligrosidad (h_gt_tt, hne, cdh) en o sobre el P80 de las zonas
+residenciales. Los percentiles y umbrales aplicados quedan documentados en
+`metadata.percentiles` y `metadata.umbrales` del archivo.
+
+El archivo lo genera `scripts/target/procesar_target_clima2050.py` a partir
+de la salida horaria de TARGET (rejilla de 100 m), aplicando ese marco
+exacto; ver `scripts/target/README.md`.
 
 Metadatos (se leen del primer feature que los declare, o del
 `FeatureCollection`):

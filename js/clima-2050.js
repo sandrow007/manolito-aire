@@ -78,6 +78,10 @@
    archivo no existe, está corrupto o no valida, la capa sigue funcionando
    EXACTAMENTE como antes con la fórmula emulada. TARGET no se ejecuta en
    el navegador: el archivo se genera fuera (ver scripts/target/README.md).
+   Cuando la selección es Sevilla con datos TARGET reales, el informe
+   (PDF y respaldo HTML) añade una página "Conclusión del estudio" con el
+   marco del artículo (periodo 7-20 ago, RCP4.5, umbrales 40/24/22 °C,
+   mapa bivariado 4×4) y sus cifras agregadas para la ciudad.
    ========================================================================== */
 (function () {
   'use strict';
@@ -447,7 +451,7 @@
     catch (error) { return new Date().toISOString().slice(0, 10); }
   }
 
-  function dibujarGraficoPdf(doc, z) {
+  function dibujarGraficoPdf(doc, z, totalPaginas) {
     var M = 16, ancho = 178, y = 45;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(11);
@@ -480,11 +484,15 @@
     doc.setFontSize(7.5);
     doc.setTextColor(90, 96, 104);
     doc.text('Manolit∞ Aire · informe limitado a la zona seleccionada', M, 286);
-    doc.text('Página 2 de 3', 194, 286, { align: 'right' });
+    doc.text('Página 2 de ' + (totalPaginas || 3), 194, 286, { align: 'right' });
   }
 
   function pintarInformePdf(doc, z, logoPng) {
     var tinta = [22, 24, 29], gris = [90, 96, 104], margen = 16, ancho = 178;
+    // Conclusión del estudio en página aparte: solo con datos TARGET reales
+    // y zona Sevilla (las cifras del artículo son agregadas de esa ciudad).
+    var esSevillaTarget = z.fuente === 'target' && z.municipio === 'Sevilla';
+    var totalPaginas = esSevillaTarget ? 4 : 3;
     doc.setFillColor.apply(doc, tinta);
     doc.rect(0, 0, 210, 297, 'F');
     if (logoPng) doc.addImage(logoPng, 'PNG', 35, 31, 140, 80);
@@ -539,7 +547,7 @@
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(14);
     doc.text('Lectura de la selección', margen, 19);
-    dibujarGraficoPdf(doc, z);
+    dibujarGraficoPdf(doc, z, totalPaginas);
 
     // Página 3 sin bloques solapados: ficha arriba y metodología a continuación,
     // con la misma tinta y espaciado regular para no dejar saltos ni huecos.
@@ -696,7 +704,49 @@
     doc.setFontSize(7.5);
     doc.setTextColor.apply(doc, gris);
     doc.text('Generado por Manolit∞ Aire · informe divulgativo', margen, 288);
-    doc.text('Página 3 de 3', 194, 288, { align: 'right' });
+    doc.text('Página 3 de ' + totalPaginas, 194, 288, { align: 'right' });
+
+    // Página 4: conclusión del estudio, solo cuando la selección es Sevilla
+    // con datos TARGET reales. Los símbolos ≥/≤ se evitan porque la
+    // helvetica estándar de jsPDF (Latin-1) no los incluye.
+    if (esSevillaTarget) {
+      doc.addPage('a4', 'portrait');
+      doc.setFillColor.apply(doc, tinta);
+      doc.rect(0, 0, 210, 30, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.text('Conclusión del estudio (Sevilla)', margen, 19);
+      var y4 = 45;
+      var parrafos4 = [
+        ['Qué simuló', 'El estudio de Sola-Caraballo et al. (2026) simuló la temperatura del aire de Sevilla con la herramienta TARGET (The Air-temperature Response to Green/blue-infrastructure Evaluation Tool; Broadbent et al., 2019), integrada en UMEP/QGIS, a 100 m de resolución y paso horario, para un periodo representativo del 7 al 20 de agosto en el horizonte 2050 bajo el escenario RCP4.5. La simulación se validó con estaciones ciudadanas (Netatmo, Weather Underground y AEMET).'],
+        ['Cómo se mide el riesgo', 'La peligrosidad (score H, 0-3) combina tres umbrales físicos: horas sobre 40 °C (umbral de mortalidad), estrés nocturno sobre 24 °C (percentil 95 de temperaturas mínimas) y grados-hora de refrigeración sobre 22 °C. La exposición usa la densidad residencial (1.200 hab/km² o más). La vulnerabilidad (score V, 0-3) combina renta baja (P20 o inferior), envejecimiento (P80 o superior de mayores de 65 años) y vivienda construida antes de 1979 (anterior a la norma NBE-79). Los scores no llevan pesos y se cruzan en un mapa bivariado 4×4 (16 casillas): a mayor H y mayor V, peor situación de la sección.'],
+        ['Qué encontró en Sevilla', 'Alrededor del 33 % de la población vive en secciones donde coinciden peligrosidad y vulnerabilidad; el 2,6 % lo hace en riesgo combinado alto (H de 2 o más y V de 2 o más); y el 54,6 % reside en vivienda anterior a 1979. De las 531 secciones censales, 500 residenciales entran en el análisis (las demás, sin población residente, se excluyen).'],
+        ['Lectura práctica', 'Las secciones con H y V altos concentran la mayor necesidad de intervención (arbolado, sombra y rehabilitación de la vivienda); las de H alto y V bajo piden medidas climáticas generales. Estas cifras son agregadas de toda la ciudad según el estudio; la ficha de la zona seleccionada muestra los valores de su propia sección censal.']
+      ];
+      for (var p4 = 0; p4 < parrafos4.length; p4++) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.setTextColor.apply(doc, tinta);
+        doc.text(parrafos4[p4][0], margen, y4);
+        y4 += 5;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor.apply(doc, gris);
+        var lin4 = doc.splitTextToSize(parrafos4[p4][1], ancho);
+        doc.text(lin4, margen, y4);
+        y4 += lin4.length * 4 + 5;
+      }
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(7.6);
+      doc.setTextColor.apply(doc, gris);
+      var ref4 = doc.splitTextToSize('Fuente: Sola-Caraballo et al. (2026), Urban Climate 70:103156 (doi.org/10.1016/j.uclim.2026.103156). Visor del estudio: j-sola-caraballo.github.io/seville-heat-risk.', ancho);
+      doc.text(ref4, margen, y4 + 2);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.text('Generado por Manolit∞ Aire · informe divulgativo', margen, 288);
+      doc.text('Página 4 de ' + totalPaginas, 194, 288, { align: 'right' });
+    }
   }
 
   function generarHtmlInforme(z) {
@@ -737,6 +787,19 @@
     if (z.mayores != null) vuln += 'Personas de 65 años o más: ' + formatearPct(z.mayores) + ' (INE). ';
     if (z.antiguedad != null) vuln += 'Viviendas anteriores a 1979: ' + formatearPct(z.antiguedad) + ' (Catastro). ';
     if (vuln) vuln = '<p>' + escaparHtml(vuln.trim()) + ' Son datos oficiales de la sección censal. No intervienen en la clase emulada ni en la penalización de ruta.</p>';
+    // Conclusión del estudio: solo con datos TARGET reales y zona Sevilla.
+    // Las cifras del artículo son agregadas de toda la ciudad; la ficha de
+    // la zona ya muestra los valores de su propia sección censal.
+    var conclusionEstudio = '';
+    if (z.fuente === 'target' && z.municipio === 'Sevilla') {
+      conclusionEstudio =
+        '<h2>Conclusión del estudio (Sevilla)</h2>' +
+        '<p><b>Qué simuló:</b> el estudio de Sola-Caraballo et al. (2026) simuló la temperatura del aire de Sevilla con la herramienta TARGET (The Air-temperature Response to Green/blue-infrastructure Evaluation Tool; Broadbent et al., 2019), integrada en UMEP/QGIS, a 100 m de resolución y paso horario, para un periodo representativo del 7 al 20 de agosto en el horizonte 2050 bajo el escenario RCP4.5. La simulación se validó con estaciones ciudadanas (Netatmo, Weather Underground y AEMET).</p>' +
+        '<p><b>Cómo se mide el riesgo:</b> la peligrosidad (score H, 0-3) combina tres umbrales físicos: horas sobre 40 °C (umbral de mortalidad), estrés nocturno sobre 24 °C (percentil 95 de temperaturas mínimas) y grados-hora de refrigeración sobre 22 °C. La exposición usa la densidad residencial (1.200 hab/km² o más). La vulnerabilidad (score V, 0-3) combina renta baja (P20 o inferior), envejecimiento (P80 o superior de mayores de 65 años) y vivienda construida antes de 1979 (anterior a la norma NBE-79). Los scores no llevan pesos y se cruzan en un mapa bivariado 4×4 (16 casillas): a mayor H y mayor V, peor situación de la sección.</p>' +
+        '<p><b>Qué encontró en Sevilla:</b> alrededor del 33 % de la población vive en secciones donde coinciden peligrosidad y vulnerabilidad; el 2,6 % lo hace en riesgo combinado alto (H de 2 o más y V de 2 o más); y el 54,6 % reside en vivienda anterior a 1979. De las 531 secciones censales, 500 residenciales entran en el análisis (las demás, sin población residente, se excluyen).</p>' +
+        '<p><b>Lectura práctica:</b> las secciones con H y V altos concentran la mayor necesidad de intervención (arbolado, sombra y rehabilitación de la vivienda); las de H alto y V bajo piden medidas climáticas generales. Estas cifras son agregadas de toda la ciudad según el estudio; la ficha de la zona seleccionada muestra los valores de su propia sección censal.</p>' +
+        '<p class="meta">Fuente: Sola-Caraballo et al. (2026), Urban Climate 70:103156 (<a href="https://doi.org/10.1016/j.uclim.2026.103156">doi.org/10.1016/j.uclim.2026.103156</a>) · <a href="https://j-sola-caraballo.github.io/seville-heat-risk/">Visor del estudio</a>.</p>';
+    }
     var lectura = '<p>Este informe se limita a la zona seleccionada; no incluye recuentos globales del mapa ni datos de otros municipios.</p>' + linkSeleccion + '<div class="ficha"><h2>Área seleccionada</h2><p><b>' + escaparHtml(z.municipio) + ' · ' + escaparHtml(z.area) + '</b></p><p>Clase ordinal: <b>' + escaparHtml(z.nivel) + '</b> · ' + codigoTxt + '</p><p>Indicador auxiliar: ' + dias + '. ' + explicacionDias + '</p>' + extraTarget + vuln + '</div>'; 
     var metodologia = '<h1>Metodología, alcance y limitaciones</h1>' +
       '<h2>Unidad espacial y fuentes</h2><p>El archivo maestro reúne 521 secciones censales de Sevilla, 9 áreas estadísticas de Mairena del Aljarafe agrupadas según PMVS 2024–2029, 6 secciones censales de Bollullos de la Mitación y 30 secciones censales de Écija y 10 distritos administrativos de Tiflis (OpenStreetMap, admin_level 9). Las unidades no son idénticas entre municipios. Geometrías INE/IGN; Sevilla vía ctafur/sevillaGeojson (GPL-3.0); nombres de urbanización en Bollullos vía OpenStreetMap; en Écija el "Distrito 0X" es el distrito censal del INE y el barrio se aproxima con anclas OSM/Nominatim documentadas.</p>' +
@@ -745,6 +808,7 @@
       '<h2>Uso para entidades públicas</h2><p>Material de divulgación y exploración preliminar para ayuntamientos, entidades públicas y equipos técnicos; puede ayudar a formular preguntas y planificar mediciones. No debe ser base única de inversiones, alertas o diagnóstico. Contrastar con observaciones y evaluación profesional.</p>' +
       '<h2>Requisitos de evaluación científica</h2><p>Definir variable y periodo; recopilar mediciones con control de calidad; documentar escenarios climáticos regionalizados y periodo de referencia; calibrar y validar con datos independientes; comunicar incertidumbre y error; incorporar exposición y vulnerabilidad con protección de privacidad; publicar método y versión reproducibles.</p>' +
       '<h2>Fuentes y referencias</h2><p>Paper: Sola-Caraballo, J., López-Cabeza, V. P., Serrano-Jiménez, A., Rivera-Gómez, C. y Galán-Marín, C. (2026). <i>A predictive framework for urban climate risk</i>. Urban Climate, 70, 103156. <a href="https://doi.org/10.1016/j.uclim.2026.103156">doi.org/10.1016/j.uclim.2026.103156</a> · Noticia: <a href="https://www.us.es/actualidad-de-la-us/una-novedosa-herramienta-predice-como-afectara-el-calor-extremo-cada-barrio-de">Universidad de Sevilla (us.es)</a> · <a href="https://j-sola-caraballo.github.io/seville-heat-risk/">Visor del estudio</a>. La capa se inspira en este trabajo sin reproducirlo ni calibrarlo.</p>' +
+      conclusionEstudio +
       '<p class="aviso"><b>Conclusión:</b> prototipo educativo. Geometría territorial identificada; indicadores térmicos emulados. No es proyección climática, alerta oficial ni estudio técnico de riesgo.</p>';
     return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Informe Clima 2050</title><style>' +
       'html{background:#f4f6f8}body{margin:0;color:#16181d;font:14px/1.45 system-ui,sans-serif}.barra-acciones{position:sticky;top:0;z-index:2;display:flex;justify-content:center;gap:10px;padding:10px;background:#16181d}.barra-acciones button{min-height:44px;padding:10px 18px;border:1px solid #647080;border-radius:8px;background:#202631;color:white;font:600 14px system-ui,sans-serif;cursor:pointer}.pagina{box-sizing:border-box;width:min(210mm,100%);min-height:297mm;padding:13mm 15mm;margin:12px auto;background:#f4f6f8;box-shadow:0 3px 18px #0002;break-after:page;overflow-wrap:anywhere}.portada{background:#f4f6f8;color:#16181d;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.portada .logo-manolit{display:block;width:min(145mm,100%);height:auto;aspect-ratio:650/370;max-height:90mm}.portada h1{font-size:28px;margin:14px 0 5px}.sub,.meta{color:#56616d}.ficha{border:1px solid #cbd2da;border-radius:8px;padding:12px;margin-top:12px}.badge{display:inline-block;color:white;background:' + escaparHtml(z.acento) + ';padding:4px 10px;border-radius:5px;font-weight:700}.barra{height:18px;display:flex;margin:12px 0 8px;border-radius:4px;overflow:hidden}.barra i{height:100%}.leyenda{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}.leyenda i{display:inline-block;width:10px;height:10px;margin-right:6px}table{width:100%;border-collapse:collapse;margin:8px 0 10px;font-size:11px}td,th{text-align:right;border-bottom:1px solid #cbd2da;padding:5px 4px}td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere}h1{font-size:22px;margin:0 0 8px}h2{font-size:15px;margin:11px 0 4px}p{margin:6px 0}.aviso{border:1px solid #707b86;padding:8px;border-radius:6px;margin-top:10px}.pie{margin-top:10px;border-top:1px solid #cbd2da;padding-top:6px;color:#56616d;font-size:10px}@media(max-width:600px){.barra-acciones{position:static}.pagina{width:100%;min-height:0;padding:22px 18px;margin:0 auto 12px;box-shadow:none}.portada{min-height:calc(100svh - 64px)}.portada .logo-manolit{width:min(100%,480px);height:auto;max-height:34svh}.portada h1{font-size:clamp(23px,7vw,30px)}.leyenda{grid-template-columns:1fr 1fr}table{font-size:10.5px}td,th{padding:6px 2px}h1{font-size:21px}h2{font-size:15px}}@page{size:A4;margin:0}@media print{html,body{width:210mm;margin:0;background:#f4f6f8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.barra-acciones{display:none!important}.pagina{box-sizing:border-box;width:210mm;height:auto;min-height:297mm;margin:0;padding:14mm 15mm;background:#f4f6f8!important;box-shadow:none;break-after:page;page-break-after:always;overflow:visible;-webkit-box-decoration-break:clone;box-decoration-break:clone}h1,h2{break-after:avoid;page-break-after:avoid}h2,p,.ficha,.aviso,tr{break-inside:avoid;page-break-inside:avoid}.portada{justify-content:center}.portada .logo-manolit{max-height:72mm}.pagina:last-child{break-after:auto;page-break-after:auto}}</style></head><body>' +

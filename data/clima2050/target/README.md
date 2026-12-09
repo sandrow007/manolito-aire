@@ -5,27 +5,30 @@ web** con TARGET/UMEP. La capa "Clima 2050" del frontend lo consume ya
 generado; **TARGET no se ejecuta en el navegador** (sin Python ni WASM en el
 frontend).
 
-## Qué hay que copiar aquí
+## Qué hay ahora mismo (dic-2026)
 
-```
-data/clima2050/target/clima_2050_target.geojson
-```
+`clima_2050_target.geojson` YA NO es un marcador de posición: contiene los
+**resultados reales publicados por los autores del estudio** (500 secciones
+censales residenciales de Sevilla, de las 531 totales — las 31 marcadas como
+excluidas por el filtro de exposición quedan fuera, igual que el artículo).
+Procedencia y atribución en el `metadata` del propio archivo:
 
-El archivo lo genera el pipeline externo descrito en
-[`scripts/target/README.md`](../../scripts/target/README.md) (TARGET en
-Python o UMEP/QGIS). **Ahora mismo hay solo un MARCADOR DE POSICIÓN**
-(`clima_2050_target.geojson` con `metadata.placeholder: true` y `features`
-vacío): existe para que la sonda de la web reciba HTTP 200 y no ensucie la
-consola con un 404; la capa lo detecta y sigue con la emulación actual
-(inspirada en Sola-Caraballo et al.) sin cambiar nada. Cuando el TARGET real
-se genere, se copia ENCIMA del marcador (mismo nombre) y la capa lo usa
-automáticamente.
+- Sola-Caraballo et al. (2026), *Urban Climate* 70:103156
+  (doi.org/10.1016/j.uclim.2026.103156), grupo TEP-206 SATH, Universidad de
+  Sevilla.
+- Datos descargados del repositorio oficial del visor:
+  github.com/j-sola-caraballo/seville-heat-risk (`data/secciones.geojson`
+  y `data/estadisticas.json`).
+- Conversión reproducible: `scripts/target/convertir_seville_heat_risk.py`.
+
+Cobertura: **solo Sevilla** (el estudio no publica resultados para Mairena
+del Aljarafe, Bollullos de la Mitación, Écija ni Tiflis; esas zonas simplemente
+no aparecen en el archivo y la web no inventa su clase).
 
 ## Esquema mínimo
 
-`FeatureCollection` con una feature por polígono (mismas unidades que el
-maestro actual: secciones/áreas de Sevilla, Mairena del Aljarafe y Bollullos
-de la Mitación). Geometría `Polygon` o `MultiPolygon`.
+`FeatureCollection` con una feature por polígono. Geometría `Polygon` o
+`MultiPolygon`.
 
 Obligatorias en `properties` de cada feature:
 

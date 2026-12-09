@@ -3112,8 +3112,8 @@
           // data/clima2050/target/clima_2050_target.geojson válido; si no,
           // la capa sigue con la emulación actual. Si la fuente falla, la
           // capa carga igualmente y queda emulada.
-          cargarScript('js/clima-2050-source.js?v=target-source-20261209-indices').catch(() => { })
-            .then(() => cargarScript('js/clima-2050.js?v=conclusion-target-sevilla-20261209')).catch(() => { });
+          cargarScript('js/clima-2050-source.js?v=target-merge-master-20261209').catch(() => { })
+            .then(() => cargarScript('js/clima-2050.js?v=target-estimado-fusion-20261209')).catch(() => { });
           // Capa independiente de fuentes de agua; su fallo no detiene los
           // módulos existentes de árboles, irradiación ni aparcamientos.
           cargarScript('js/fuentes-agua.js?v=logo-centrado-20261126').catch((err) => console.error('No se ha podido cargar la capa de fuentes de agua:', err));

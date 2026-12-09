@@ -20,6 +20,13 @@
      como antes (fórmula emulada de días >40 °C en el cliente).
    - target: pide el archivo; si no existe, está corrupto o no cumple el
      esquema mínimo, NO se inventa nada: vuelve a emulated y deja un aviso.
+     Si valida, el archivo TARGET (Sevilla, detallado) se FUSIONA con las
+     zonas no-Sevilla del master emulado (data/andalucia_clima_2050_ligero.
+     geojson): Sevilla se pinta con los datos reales TARGET y Mairena,
+     Bollullos, Écija y Tiflis siguen con la emulación de siempre. Cada
+     feature queda marcada con properties._fuente ('target' | 'emulated')
+     para que popup, indicador e informe usen la fuente correcta por zona.
+     Si el master no carga, la capa queda solo-Sevilla (nunca se inventa).
    - auto: igual que target, pero el aviso es aún más discreto (se espera que
      el archivo aún no exista).
 
@@ -30,6 +37,9 @@
   'use strict';
 
   var URL_TARGET_DEFECTO = 'data/clima2050/target/clima_2050_target.geojson';
+  // Master emulado del que se toman las zonas NO-Sevilla cuando TARGET está
+  // activo (Mairena, Bollullos, Écija, Tiflis: la emulación de siempre).
+  var URL_MASTER_DEFECTO = 'data/andalucia_clima_2050_ligero.geojson';
   var CLAVE_LOCALSTORAGE = 'manolito_clima2050_source';
   var PARAMETRO_URL = 'clima2050source';
   var FUENTES = { AUTO: 'auto', EMULADA: 'emulated', TARGET: 'target' };
@@ -214,6 +224,57 @@
     return { source: FUENTES.EMULADA, url: null, geojson: null, meta: null, features: null, aviso: aviso || null };
   }
 
+  // FUSIÓN: TARGET validado (Sevilla, detallado) + zonas NO-Sevilla del master
+  // emulado (Mairena, Bollullos, Écija, Tiflis), para que la capa no deje de
+  // mostrar el resto de municipios cuando TARGET está activo. Cada feature
+  // queda marcada con properties._fuente ('target' | 'emulated') y las del
+  // master con sus claves cortas (m/a/r) ya normalizadas a las largas, igual
+  // que hace obtenerGeojsonClima() en clima-2050.js para el modo emulado.
+  // Si el master no carga o no valida, la capa queda solo-Sevilla: nunca se
+  // inventa nada y no se altera el aviso (TARGET sí está disponible).
+  function fusionarConMaster(col, meta, fetchImpl, urlMaster) {
+    var registros = (col.features || []).map(function (f) {
+      (f.properties || (f.properties = {}))._fuente = 'target';
+      return normalizarFeatureTarget(f, meta);
+    });
+    var fusionar = function () {
+      return { col: col, registros: registros };
+    };
+    var promesa;
+    try { promesa = fetchImpl(urlMaster); } catch (e) { return Promise.resolve(fusionar()); }
+    return promesa.then(function (resp) {
+      if (!resp || !resp.ok) return fusionar();
+      return resp.json().then(function (master) {
+        var mfeats = (master && Array.isArray(master.features)) ? master.features : [];
+        for (var i = 0; i < mfeats.length; i++) {
+          var f = mfeats[i];
+          if (!f || f.type !== 'Feature' || !f.geometry) continue;
+          var p = f.properties || {};
+          var municipio = p.municipio != null ? p.municipio : p.m;
+          if (String(municipio == null ? '' : municipio).trim() === 'Sevilla') continue; // Sevilla manda TARGET
+          var area = p.area != null ? p.area : p.a;
+          var r = Number(p.risk_level != null ? p.risk_level : p.r);
+          if (typeof municipio !== 'string' || !municipio.trim()) continue;
+          if (typeof area !== 'string' || !area.trim()) continue;
+          if (!isFinite(r) || r < 0 || r > 3 || Math.floor(r) !== r) continue;
+          var props = { municipio: municipio, area: area, risk_level: r, _fuente: 'emulated' };
+          var fusionada = { type: 'Feature', geometry: f.geometry, properties: props };
+          col.features.push(fusionada);
+          registros.push({
+            source: 'emulated',
+            scenario: null, year: null, resolution_m: null,
+            municipio: municipio, area: area, risk_level: r,
+            hazard_index: null, vulnerability_index: null, dias40: null,
+            noches_tropicales: null, h_gt_tt: null, hne: null, cdh: null,
+            densidad_hab_km2: null, renta_media_ud: null, mayores65_pct: null,
+            pct_antes_1979: null, metadata: null
+          });
+        }
+        return fusionar();
+      }, function () { return fusionar(); });
+    }, function () { return fusionar(); });
+  }
+
   // Devuelve una Promise de { source, url, geojson, meta, features, aviso }.
   // source 'target': geojson con el objeto YA validado (la capa lo usa en
   // línea y evita una segunda descarga). source 'emulated': todo null salvo
@@ -245,14 +306,19 @@
         }
         var v = validarGeojsonTarget(col);
         if (!v.ok) return fuenteEmulada('esquema inválido: ' + v.errores.slice(0, 3).join('; '));
-        return {
-          source: FUENTES.TARGET,
-          url: urlTarget,
-          geojson: col,
-          meta: v.meta,
-          features: (col.features || []).map(function (f) { return normalizarFeatureTarget(f, v.meta); }),
-          aviso: null
-        };
+        // TARGET validado: se fusiona con las zonas NO-Sevilla del master
+        // emulado (si carga) para que el resto de municipios no desaparezca.
+        return fusionarConMaster(col, v.meta, fetchImpl, opciones.urlMaster || URL_MASTER_DEFECTO)
+          .then(function (fusion) {
+            return {
+              source: FUENTES.TARGET,
+              url: urlTarget,
+              geojson: fusion.col,
+              meta: v.meta,
+              features: fusion.registros,
+              aviso: null
+            };
+          });
       }, function () {
         return fuenteEmulada('JSON corrupto en el GeoJSON TARGET');
       });
@@ -264,6 +330,7 @@
   var api = {
     FUENTES: FUENTES,
     URL_TARGET_DEFECTO: URL_TARGET_DEFECTO,
+    URL_MASTER_DEFECTO: URL_MASTER_DEFECTO,
     CLAVE_LOCALSTORAGE: CLAVE_LOCALSTORAGE,
     PARAMETRO_URL: PARAMETRO_URL,
     hashTextoClima2050: hashTextoClima2050,
@@ -273,6 +340,7 @@
     extraerMetaTarget: extraerMetaTarget,
     validarGeojsonTarget: validarGeojsonTarget,
     normalizarFeatureTarget: normalizarFeatureTarget,
+    fusionarConMaster: fusionarConMaster,
     resolverFuente: resolverFuente
   };
   global.manolitClima2050Fuente = api;

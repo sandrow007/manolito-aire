@@ -31,17 +31,56 @@ function fetchFake(col, llamadas) {
   };
 }
 
-test('target válido: carga el fixture, normaliza y no inventa dias40 ausente', async () => {
+// fetch falso por URL: responde según el mapa { url: colección } (404 si no
+// está). Sirve para probar la fusión TARGET + master (dos peticiones).
+function fetchFakePorUrl(mapa, llamadas) {
+  return function (url) {
+    llamadas.n++;
+    const col = mapa[url] || null;
+    return Promise.resolve({ ok: !!col, status: col ? 200 : 404, json: () => Promise.resolve(col) });
+  };
+}
+
+// Master emulado sintético: Sevilla (debe EXCLUIRSE, manda TARGET) + zonas
+// de otros municipios con claves cortas (m/a/r) como el ligero real.
+const masterFixture = {
+  type: 'FeatureCollection',
+  features: [
+    { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] }, properties: { m: 'Sevilla', a: 'Sección 4109100001 · Distrito 01', r: 1 } },
+    { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[2, 2], [3, 2], [3, 3], [2, 2]]] }, properties: { m: 'Mairena del Aljarafe', a: 'Área 1', r: 2 } },
+    { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[4, 4], [5, 4], [5, 5], [4, 4]]] }, properties: { m: 'Écija', a: 'Distrito 02', r: 0 } }
+  ]
+};
+
+test('target válido: carga, fusiona con el master NO-Sevilla y no inventa dias40 ausente', async () => {
   const llamadas = { n: 0 };
-  const r = await fuente.resolverFuente({ source: 'target', fetchImpl: fetchFake(fixture, llamadas) });
-  assert.equal(llamadas.n, 1);
+  const r = await fuente.resolverFuente({
+    source: 'target',
+    urlTarget: 'test-target',
+    urlMaster: 'test-master',
+    fetchImpl: fetchFakePorUrl({ 'test-target': fixture, 'test-master': masterFixture }, llamadas)
+  });
+  assert.equal(llamadas.n, 2, 'una petición al TARGET y otra al master emulado');
   assert.equal(r.source, 'target');
   assert.equal(r.aviso, null);
   assert.equal(r.geojson, fixture, 'el geojson validado se devuelve en línea (sin segunda descarga)');
   assert.equal(r.meta.scenario, 'SSP2-4.5');
   assert.equal(r.meta.year, 2050);
   assert.equal(r.meta.resolution_m, 100);
-  assert.equal(r.features.length, 2);
+  // Fusión: 2 features TARGET (Sevilla) + 2 del master NO-Sevilla; la sección
+  // Sevilla del master queda EXCLUIDA (manda TARGET).
+  assert.equal(r.geojson.features.length, 4);
+  assert.equal(r.geojson.features[0].properties._fuente, 'target');
+  assert.equal(r.geojson.features[1].properties._fuente, 'target');
+  const fusionadas = r.geojson.features.slice(2).map((f) => f.properties);
+  assert.deepEqual(fusionadas.map((p) => p.municipio).sort(), ['Mairena del Aljarafe', 'Écija'].sort());
+  for (const p of fusionadas) {
+    assert.equal(p._fuente, 'emulated');
+    assert.equal(typeof p.area, 'string');
+    assert.ok(Number.isInteger(p.risk_level) && p.risk_level >= 0 && p.risk_level <= 3);
+    assert.equal(p.m, undefined, 'las claves cortas se normalizan a las largas');
+  }
+  assert.equal(r.features.length, 4);
   assert.equal(r.features[0].source, 'target');
   assert.equal(r.features[0].dias40, fixture.features[0].properties.dias40);
   assert.equal(r.features[0].hazard_index, fixture.features[0].properties.hazard_index);
@@ -55,6 +94,36 @@ test('target válido: carga el fixture, normaliza y no inventa dias40 ausente', 
   assert.equal(r.features[1].hne, null);
   assert.equal(r.features[1].cdh, null);
   assert.equal(r.features[1].risk_level, fixture.features[1].properties.risk_level);
+  // Registros de las zonas fusionadas: emuladas, sin índices inventados.
+  assert.equal(r.features[2].source, 'emulated');
+  assert.equal(r.features[2].dias40, null);
+  assert.equal(r.features[2].hazard_index, null);
+  assert.equal(r.features[3].source, 'emulated');
+});
+
+test('target válido sin master disponible: solo Sevilla, sin inventar nada', async () => {
+  const llamadas = { n: 0 };
+  const soloTarget = {
+    type: 'FeatureCollection',
+    metadata: { source: 'TARGET', scenario: 'RCP4.5', year: 2050, resolution_m: 100 },
+    features: [{
+      type: 'Feature',
+      geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] },
+      properties: { municipio: 'Sevilla', area: 'Sección X', risk_level: 2 }
+    }]
+  };
+  const r = await fuente.resolverFuente({
+    source: 'target',
+    urlTarget: 'test-target',
+    urlMaster: 'test-master',
+    fetchImpl: fetchFakePorUrl({ 'test-target': soloTarget }, llamadas) // master → 404
+  });
+  assert.equal(llamadas.n, 2);
+  assert.equal(r.source, 'target');
+  assert.equal(r.aviso, null);
+  assert.equal(r.geojson.features.length, 1, 'solo las features TARGET (Sevilla)');
+  assert.equal(r.features.length, 1);
+  assert.equal(r.geojson.features[0].properties._fuente, 'target');
 });
 
 test('fallback a emulated si el archivo no existe (HTTP 404)', async () => {

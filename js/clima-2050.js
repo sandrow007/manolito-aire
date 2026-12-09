@@ -72,12 +72,18 @@
    FUENTE OPCIONAL TARGET (nov-2026): js/clima-2050-source.js decide la
    fuente de datos (CLIMA_2050_SOURCE = auto | emulated | target; por
    defecto auto). Si existe data/clima2050/target/clima_2050_target.geojson
-   y cumple el esquema mínimo, la capa pinta ESE archivo (risk_level real
-   de la simulación) y los días >40 °C se leen de su propiedad dias40; si
-   falta para una zona se muestra "no disponible", nunca se inventa. Si el
-   archivo no existe, está corrupto o no valida, la capa sigue funcionando
-   EXACTAMENTE como antes con la fórmula emulada. TARGET no se ejecuta en
-   el navegador: el archivo se genera fuera (ver scripts/target/README.md).
+   y cumple el esquema mínimo, la capa pinta la colección FUSIONADA:
+   Sevilla con ese archivo (risk_level real de la simulación, indicadores
+   H/V, h_gt_tt/hne/cdh) y el resto de municipios (Mairena, Bollullos,
+   Écija, Tiflis) con las features emuladas del master, marcadas cada una
+   con properties._fuente para que popup, indicador de días e informe
+   traten a cada zona con su fuente. Con TARGET los días >40 °C se leen
+   de la propiedad dias40; si falta para una zona se muestra
+   "no disponible", nunca se inventa; las zonas emuladas usan la fórmula
+   de siempre. Si el archivo TARGET no existe, está corrupto o no valida,
+   la capa sigue funcionando EXACTAMENTE como antes con la fórmula
+   emulada. TARGET no se ejecuta en el navegador: el archivo se genera
+   fuera (ver scripts/target/README.md).
    Cuando la selección es Sevilla con datos TARGET reales, el informe
    (PDF y respaldo HTML) añade una página "Conclusión del estudio" con el
    marco del artículo (periodo 7-20 ago, RCP4.5, umbrales 40/24/22 °C,
@@ -200,6 +206,16 @@
 
   function esTarget() { return !!(fuenteDatos && fuenteDatos.source === 'target'); }
 
+  // Fuente DE CADA ZONA: cuando TARGET está activo la colección fusionada
+  // marca cada feature con _fuente ('target' = Sevilla, 'emulated' = Mairena,
+  // Bollullos, Écija, Tiflis). Sin marca (modo emulado puro o archivo antiguo
+  // sin fusión), manda la fuente global: comportamiento de siempre.
+  function fuenteDeZona(props) {
+    var f = props && props._fuente;
+    if (f === 'target' || f === 'emulated') return f;
+    return esTarget() ? 'target' : 'emulated';
+  }
+
   // FÓRMULA EMULADA de días >40 °C, aislada: dias40 = 30 + risk×5 + hash(area) mod 7.
   // Vive en clima-2050-source.js para compartirla con tests y CLI; si el
   // módulo no cargó, se usa esta copia local idéntica (fallback defensivo).
@@ -210,17 +226,18 @@
     return 30 + risk * 5 + (hashTexto(area) % 7);
   }
 
-  // Días >40 °C según la fuente activa. Con TARGET se lee dias40 del
+  // Días >40 °C según la fuente DE LA ZONA. Con TARGET se lee dias40 del
   // GeoJSON; si falta, devuelve null ("no disponible") y NO se deriva con la
-  // fórmula emulada: no se inventa ningún número.
+  // fórmula emulada: no se inventa ningún número. Zonas emuladas (aunque
+  // convivan con TARGET en la colección fusionada): la fórmula de siempre.
   function dias40SegunFuente(risk, area, props) {
-    if (esTarget()) return leerNumero(props.dias40);
+    if (fuenteDeZona(props) === 'target') return leerNumero(props.dias40);
     return dias40Emulados(risk, area);
   }
 
-  // Etiqueta corta de la fuente para popup e informe.
-  function etiquetaFuente() {
-    return esTarget()
+  // Etiqueta corta de la fuente DE LA ZONA para popup e informe.
+  function etiquetaFuente(fuenteZona) {
+    return fuenteZona === 'target'
       ? 'Datos simulados TARGET'
       : 'Emulación inspirada en Sola-Caraballo et al.';
   }
@@ -235,17 +252,19 @@
     return partes.join(' · ') || 'escenario, año y resolución no indicados en el archivo';
   }
 
-  // Badge discreto junto a la casilla: UNA palabra, como el "Estimado" de
-  // Microclima (el texto largo se partía en dos líneas y desencuadraba la
-  // píldora). En emulada se deja el "Emulado" original: la fila queda byte a
-  // byte como antes. La explicación completa de la fuente va en el tooltip.
+  // Badge discreto junto a la casilla: una píldora compacta, como el
+  // "Estimado" de Microclima (el texto largo se partía en dos líneas y
+  // desencuadraba la fila). Con TARGET activo muestra "TARGET/Estimado":
+  // Sevilla con datos TARGET y el resto (Mairena, Bollullos, Écija, Tiflis)
+  // con la emulación de siempre; la explicación completa va en el tooltip.
+  // En emulada pura se deja el "Emulado" original: la fila queda como antes.
   function pintarBadgeFuente() {
     try {
       var em = document.getElementById('clima2050FuenteBadge');
       if (!em) return;
       if (esTarget()) {
-        em.textContent = 'TARGET';
-        em.title = 'Fuente: datos simulados TARGET precalculados fuera de la web (TARGET no se ejecuta en el navegador)';
+        em.textContent = 'TARGET/Estimado';
+        em.title = 'Sevilla: datos simulados TARGET precalculados fuera de la web (TARGET no se ejecuta en el navegador). Mairena, Bollullos, Écija y Tiflis: emulación (estimado) de siempre.';
       } else {
         em.textContent = 'Emulado';
         em.title = 'Fuente: emulada (emulación inspirada en Sola-Caraballo et al.; sin datos TARGET válidos)';
@@ -309,7 +328,7 @@
 
   function atribucionSegunFuente() {
     return esTarget()
-      ? 'Simulación TARGET precalculada fuera de la web · geometría INE/IGN'
+      ? 'Sevilla: simulación TARGET precalculada fuera de la web · Mairena/Bollullos/Écija/Tiflis: secciones INE/IGN · PMVS 2024-2029 · riesgo 2050 emulado'
       : 'Secciones censales INE/IGN · PMVS Mairena 2024-2029 · riesgo 2050 emulado';
   }
 
@@ -911,17 +930,21 @@
     var renta = leerNumero(p.renta_media_ud != null ? p.renta_media_ud : p.rm);
     var mayores = leerNumero(p.mayores65_pct != null ? p.mayores65_pct : p.ed);
     var antiguedad = leerNumero(p.pct_antes_1979 != null ? p.pct_antes_1979 : p.a79);
-    // INDICADORES TARGET OPCIONALES: solo si la fuente activa es TARGET y el
+    // Fuente DE LA ZONA: en la colección fusionada, Sevilla va con TARGET y
+    // el resto de municipios con la emulación de siempre (marca _fuente).
+    var fuenteZona = fuenteDeZona(p);
+    // INDICADORES TARGET OPCIONALES: solo si la ZONA va con TARGET y el
     // archivo los trae; si faltan quedan null y no se pinta nada.
-    var noches = esTarget() ? leerNumero(p.noches_tropicales) : null;
-    var hazard = esTarget() ? leerNumero(p.hazard_index) : null;
-    var vulnerabilidadIndice = esTarget() ? leerNumero(p.vulnerability_index) : null;
+    var esZonaTarget = fuenteZona === 'target';
+    var noches = esZonaTarget ? leerNumero(p.noches_tropicales) : null;
+    var hazard = esZonaTarget ? leerNumero(p.hazard_index) : null;
+    var vulnerabilidadIndice = esZonaTarget ? leerNumero(p.vulnerability_index) : null;
     // ÍNDICES CONTINUOS DEL MARCO (Sola-Caraballo et al., 2026, Tabla 4):
     // h_gt_tt (horas >40 °C, mortalidad), hne (exceso nocturno >24 °C, °C·h)
     // y cdh (grados-hora >22 °C, demanda de refrigeración).
-    var hGtTt = esTarget() ? leerNumero(p.h_gt_tt) : null;
-    var hne = esTarget() ? leerNumero(p.hne) : null;
-    var cdh = esTarget() ? leerNumero(p.cdh) : null;
+    var hGtTt = esZonaTarget ? leerNumero(p.h_gt_tt) : null;
+    var hne = esZonaTarget ? leerNumero(p.hne) : null;
+    var cdh = esZonaTarget ? leerNumero(p.cdh) : null;
     var acento = nivelInfo ? nivelInfo.acento : '#888';
     // Título unificado: "Municipio - Area" (formato del Paso 3).
     var titulo = municipio + ' - ' + area;
@@ -930,7 +953,7 @@
     var dias = (diasNum != null)
       ? '<strong>' + diasNum + '</strong> días al año a más de 40 °C: ' +
         nivelInfo.interpretacion
-      : (esTarget() && nivelInfo)
+      : (esZonaTarget && nivelInfo)
         ? 'Días al año a más de 40 °C: no disponible (TARGET)'
         : 'Días al año a más de 40 °C: —';
     var consejo = nivelInfo ? nivelInfo.consejo : '';
@@ -947,7 +970,7 @@
       renta: renta,
       mayores: mayores,
       antiguedad: antiguedad,
-      fuente: (fuenteDatos && fuenteDatos.source) || 'emulated',
+      fuente: fuenteZona,
       meta: (fuenteDatos && fuenteDatos.meta) || null,
       noches: noches,
       hazard: hazard,
@@ -985,7 +1008,7 @@
       extrasTarget +
       vuln +
       '<span style="display:block;margin-top:3px;color:#5a6068;font-size:11px">' +
-        consejo + (consejo ? ' · ' : '') + etiquetaFuente() +
+        consejo + (consejo ? ' · ' : '') + etiquetaFuente(fuenteZona) +
       '</span>' +
       '<button type="button" id="rsClima2050Pdf" style="margin-top:7px;padding:6px 10px;border:1px solid #16181d;border-radius:6px;background:#fff;color:#16181d;font:600 12px system-ui,sans-serif;cursor:pointer">Descargar informe PDF</button>' +
       '</div>';

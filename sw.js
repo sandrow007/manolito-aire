@@ -569,7 +569,7 @@
 // sigue emulada. Cambian js/shadows-route.js, js/arboles-sevilla.js,
 // js/clima-2050-source.js, scripts/validate-target-geojson.mjs,
 // data/clima2050/target/ (marcador + README) e index.html (?v=).
-const VERSION = '2026-12-09-i-cruce-sevilla'; // cruce TARGET×master por CUSEC (489 secciones con geometría del master) + informe Clima 2050 con página "Conclusión del estudio" cuando la zona es Sevilla con datos TARGET
+const VERSION = '2026-12-09-j-target-mas-estimado'; // clima-2050: TARGET (Sevilla, detallado) FUSIONADO con el master emulado (Mairena/Bollullos/Écija/Tiflis no desaparecen); fuente por zona (_fuente) + badge TARGET/Estimado
 // 2026-12-09-h: TARGET REAL ENTRADO. El marcador de posición se sustituye
 // por los resultados publicados por los autores del estudio (visor
 // seville-heat-risk, data/secciones.geojson, 500 secciones residenciales):

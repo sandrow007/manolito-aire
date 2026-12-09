@@ -870,7 +870,7 @@ export default {
     }
 
     if (url.pathname === '/clima') {
-      const cieloDespejado = () => new Response(JSON.stringify({ nubes: 0, descripcion: '', humedad: null, amanecer: null, atardecer: null, temperatura: null, lluvia_mm_h: 0 }), {
+      const cieloDespejado = () => new Response(JSON.stringify({ nubes: 0, descripcion: '', humedad: null, amanecer: null, atardecer: null, temperatura: null, lluvia_mm_h: 0, nieve_mm_h: 0, precip_tipo: null }), {
         status: 200,
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60', 'X-Proxy-Aviso': 'sin-datos', ...CORS_HEADERS }
       });
@@ -911,6 +911,42 @@ export default {
             if (idTiempo >= 300 && idTiempo < 400) return 0.4; // llovizna
             if (idTiempo >= 500 && idTiempo < 600) return 0.8; // lluvia sin acumulado
             return 0;
+          })(),
+          // Nieve actual en mm/h de agua equivalente (capa Lluvia del mapa,
+          // dic-2026). Campo nuevo y aditivo: los clientes viejos lo ignoran.
+          // Mismo criterio que la lluvia: OWM solo rellena snow.1h con
+          // acumulado medido; si falta pero el código anuncia nieve o
+          // aguanieve (6xx) o lluvia engelante (511), se estima un mínimo.
+          nieve_mm_h: (() => {
+            const medida = Number(d?.snow?.['1h']);
+            if (isFinite(medida) && medida > 0) return medida;
+            const idTiempo = Number(d?.weather?.[0]?.id) || 0;
+            if (idTiempo === 602 || idTiempo === 622) return 2;   // nevada intensa
+            if (idTiempo === 601 || idTiempo === 621) return 0.9; // nevada
+            if (idTiempo === 600 || idTiempo === 620) return 0.4; // nevada ligera
+            if (idTiempo >= 611 && idTiempo <= 616) return 0.5;   // aguanieve
+            if (idTiempo === 511) return 0.5;                     // lluvia engelante
+            return 0;
+          })(),
+          // Tipo de precipitación activa: 'nieve' | 'aguanieve' | 'lluvia' |
+          // null (sin precipitación). Manda el código del proveedor; la
+          // temperatura solo corrige dos casos: lluvia a ≤0 °C pasa a nieve
+          // (regla de la capa) y nieve declarada a ≥3 °C pasa a aguanieve
+          // (copos húmedos que llegan derritiéndose).
+          precip_tipo: (() => {
+            const idTiempo = Number(d?.weather?.[0]?.id) || 0;
+            const temp = isFinite(Number(d?.main?.temp)) ? Number(d.main.temp) : null;
+            let tipo = null;
+            if (idTiempo >= 600 && idTiempo < 700) {
+              tipo = (idTiempo >= 611 && idTiempo <= 616) ? 'aguanieve' : 'nieve';
+            } else if (idTiempo === 511) {
+              tipo = 'aguanieve'; // lluvia engelante
+            } else if (idTiempo >= 200 && idTiempo < 600) {
+              tipo = 'lluvia';
+            }
+            if (tipo === 'lluvia' && temp !== null && temp <= 0) tipo = 'nieve';
+            if (tipo === 'nieve' && temp !== null && temp >= 3) tipo = 'aguanieve';
+            return tipo;
           })(),
         };
         return new Response(JSON.stringify(salida), {

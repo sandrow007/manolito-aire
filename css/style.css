@@ -6568,32 +6568,31 @@ body.modo-accesible #main-content .rs-form #rsMapControls button{ color:#000 !im
 body.modo-accesible #main-content .rs-form .rs-barra .rs-invertir-ruta{ color:#000; }
 
 /* ---- Leyenda de precipitación (dic-2026) ----
-   Tarjeta flotante abajo a la izquierda del mapa con las barras de
-   intensidad de Lluvia (azul→verde→amarillo→rojo) y Nieve (blanco→cian
-   pálido→hielo→lavanda). La inyecta js/lluvia.js solo con la casilla
-   encendida: la fila del tipo activo brilla y la otra se atenúa (con
-   aguanieve brillan las dos). pointer-events:none: el mapa se sigue
-   arrastrando por debajo. Arriba queda libre el botón de recentrado de la
-   caminata (bottom:24px) y a la derecha el velocímetro del HUD. */
+   SIN TARJETA NI MARCO: solo las dos microbarras con su texto, flotando
+   limpias sobre el mapa en la esquina inferior derecha (hueco junto al
+   botón ⓘ), ajenas al widget de la sombra de la izquierda. Se adecúa al
+   lenguaje visual de Manolit: texto diminuto con sombra de lectura (como
+   las etiquetas del mapa), barras tipo radar con un solo borde fino. La
+   inyecta js/lluvia.js solo con la casilla encendida: la fila del tipo
+   activo brilla y la otra se atenúa (con aguanieve brillan las dos).
+   pointer-events:none: el mapa se sigue arrastrando por debajo. */
 #main-content .map-wrap .rs-leyenda-precip{
-  position:absolute; z-index:4; left:16px; bottom:84px;
-  display:flex; flex-direction:column; gap:5px;
-  padding:8px 10px; border-radius:10px;
-  background:rgba(22,26,32,0.82);
-  border:1px solid rgba(255,255,255,0.14);
-  box-shadow:0 4px 18px rgba(0,0,0,0.28);
+  position:absolute; z-index:4; right:58px; bottom:44px; left:auto;
+  display:flex; flex-direction:column; gap:2px;
   pointer-events:none;
-  font:600 11px/1.2 system-ui,sans-serif; color:#EDF4F2;
+  font:600 9px/1.1 'Segoe UI',system-ui,sans-serif; color:#fff;
+  text-shadow:0 1px 2px rgba(0,0,0,0.75);
+  letter-spacing:0.01em;
 }
 #main-content .map-wrap .rs-leyenda-precip-fila{
-  display:flex; align-items:center; gap:7px;
+  display:flex; align-items:center; gap:4px;
   transition:opacity .25s ease;
 }
-#main-content .map-wrap .rs-leyenda-precip-fila.inactiva{ opacity:0.38; }
-#main-content .map-wrap .rs-leyenda-precip-fila.activa span{ text-shadow:0 0 6px rgba(255,255,255,0.45); }
+#main-content .map-wrap .rs-leyenda-precip-fila.inactiva{ opacity:0.45; }
+#main-content .map-wrap .rs-leyenda-precip-fila.activa span{ text-shadow:0 1px 2px rgba(0,0,0,0.75),0 0 6px rgba(255,255,255,0.35); }
 #main-content .map-wrap .rs-leyenda-barra{
-  display:inline-block; width:58px; height:7px; border-radius:4px;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,0.22);
+  display:inline-block; width:34px; height:5px; border-radius:3px;
+  box-shadow:0 0 0 1px rgba(255,255,255,0.35);
 }
 #main-content .map-wrap .rs-leyenda-barra-lluvia{ background:linear-gradient(90deg,#bfe3f2,#4aa3df,#2e8b57,#e8d44d,#d94f30); }
 #main-content .map-wrap .rs-leyenda-barra-nieve{ background:linear-gradient(90deg,#ffffff,#d9f1ff,#9fd4f5,#b8a7e8); }

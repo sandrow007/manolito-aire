@@ -3693,6 +3693,7 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
       try { window.manolitAireLimpiarRutaBici?.(); } catch (e) { /* reinicio también limpia la bici */ } 
       
       try { dormirGPS(); } catch (e) { /* nunca debe cortar el resto del reinicio */ }
+      try { fijarEstadoUbicacion(0, { silencioso: true }); } catch (e) { /* el seguimiento/brújula tampoco corta el reinicio */ }
       try {
         if (window.manolitAireLimpiarRutaBici) window.manolitAireLimpiarRutaBici();
       } catch (e) { /* la ruta bici es un módulo independiente */ }
@@ -4129,6 +4130,279 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
       window.addEventListener('devicemotion', alMoverElMovil, { passive: true });
     };
 
+    /* ============ MODO BRÚJULA / SEGUIMIENTO (dic-2026, 100% ADITIVO) ============
+       Tres estados en el botón de ubicación, como en Google Maps:
+         0 = vista libre (el botón solo calibra el GPS y centra una vez);
+         1 = centrado: la cámara te sigue (watchPosition) con el norte arriba;
+         2 = brújula: además el mapa GIRA en vivo hacia donde apunta el móvil
+             (deviceorientationabsolute en Android/Chrome, webkitCompassHeading
+             en iOS Safari; en iOS 13+ el permiso se pide dentro del toque).
+       Se sale a 0 arrastrando el mapa con el dedo; de 2 a 1 girándolo a mano
+       o tocando el botón otra vez. La caminata GPS, el paseo 3D y el HUD de
+       coche mandan en su cámara: aquí solo se les cede el paso.
+       Batería: el watch del seguimiento usa localización de red (la misma
+       receta que la caminata) y duerme con la pestaña oculta; la brújula pasa
+       por un filtro paso bajo y solo repinta mientras el rumbo cambia de
+       verdad (nada de bucle infinito con el móvil quieto). */
+    let estadoUbicacion = 0;             // 0 libre · 1 centrado · 2 brújula
+    let ubiSegWatchId = null;            // watchPosition propio del modo centrado
+    let ubiSegUltimoCentro = null;       // [lon,lat] de la última cámara enviada
+    let ubiSegUltimoEnvioMs = 0;
+    let brujulaEscuchando = false;
+    let brujulaEvento = null;            // 'deviceorientationabsolute' | 'deviceorientation'
+    let brujulaObjetivo = null;          // rumbo filtrado, 0-360 desde el norte
+    let brujulaRafId = 0;
+    let brujulaRecibioDatos = false;
+    let brujulaTimerSinDatos = 0;
+    let iconoUbiLogoHtml = null;         // logo Manolit original del botón (se captura una vez)
+    let hudCocheCacheMs = 0;
+    let hudCocheCacheActivo = false;
+
+    // Icono del modo brújula: flecha de navegación «hacia adelante» en la
+    // paleta de siempre (sol dorado + granate), distinta del logo Manolit.
+    const ICONO_UBI_BRUJULA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4 18.9 21.2 12 17.1 5.1 21.2 Z" fill="#E6A100" stroke="#7A0016" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+
+    function navegacionCocheConCamaraActiva() {
+      // El HUD de coche gira el mapa con el rumbo de la marcha cuando vas a
+      // más de 25 km/h: la brújula le cede el rumbo. Cache de 500 ms porque
+      // esto se consulta en el tick de la brújula y no debe medir el DOM
+      // a cada frame.
+      const ahora = Date.now();
+      if (ahora - hudCocheCacheMs < 500) return hudCocheCacheActivo;
+      hudCocheCacheMs = ahora;
+      hudCocheCacheActivo = false;
+      try {
+        if ((window.__manolitoModoRuta || 'caminar') === 'coche') {
+          hudCocheCacheActivo = !!document.querySelector('.map-wrap.rs-modo-navegacion-activo');
+        }
+      } catch (e) { }
+      return hudCocheCacheActivo;
+    }
+
+    function extraerRumboEvento(ev) {
+      try {
+        if (!ev) return null;
+        // iOS Safari: rumbo de brújula directo, en grados desde el norte.
+        if (typeof ev.webkitCompassHeading === 'number' && isFinite(ev.webkitCompassHeading)) {
+          return ((ev.webkitCompassHeading % 360) + 360) % 360;
+        }
+        // Android/Chrome (deviceorientationabsolute): alpha gira en sentido
+        // ANTIhorario desde el norte; el rumbo es su espejo, más el giro de
+        // la pantalla cuando el móvil está en apaisado.
+        if (ev.absolute === true && typeof ev.alpha === 'number' && isFinite(ev.alpha)) {
+          let angPantalla = 0;
+          try {
+            angPantalla = (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number')
+              ? window.screen.orientation.angle
+              : (typeof window.orientation === 'number' ? window.orientation : 0);
+          } catch (e) { }
+          return (((360 - ev.alpha + (angPantalla || 0)) % 360) + 360) % 360;
+        }
+        return null; // lectura relativa sin ancla al norte: no sirve para rotar
+      } catch (e) { return null; }
+    }
+
+    function tickBrujula() {
+      brujulaRafId = 0;
+      try {
+        if (estadoUbicacion !== 2 || brujulaObjetivo == null) return;
+        if (paseoActivo || navegacionCocheConCamaraActiva()) return; // otro modo manda en el rumbo
+        const actual = map.getBearing();
+        const dif = ((brujulaObjetivo - actual + 540) % 360) - 180; // arco corto
+        if (Math.abs(dif) < 0.12) return; // asentada: duerme hasta la próxima lectura del sensor
+        map.setBearing(actual + dif * 0.22);
+        brujulaRafId = requestAnimationFrame(tickBrujula);
+      } catch (e) { /* la brújula jamás rompe el mapa */ }
+    }
+
+    function alOrientacionDispositivo(ev) {
+      if (estadoUbicacion !== 2) return;
+      const rumbo = extraerRumboEvento(ev);
+      if (rumbo == null) return;
+      brujulaRecibioDatos = true;
+      if (brujulaObjetivo == null) {
+        brujulaObjetivo = rumbo;
+      } else {
+        // Filtro paso bajo sobre el arco corto: cada salto del magnetómetro
+        // se suaviza un 75 % y el cruce 359°→1° no da la vuelta entera.
+        const dif = ((rumbo - brujulaObjetivo + 540) % 360) - 180;
+        if (Math.abs(dif) < 1.2) return; // banda muerta anti-tembleque
+        brujulaObjetivo = (brujulaObjetivo + dif * 0.25 + 360) % 360;
+      }
+      if (!brujulaRafId) brujulaRafId = requestAnimationFrame(tickBrujula);
+    }
+
+    function arrancarBrujula() {
+      if (brujulaEscuchando) return;
+      brujulaEscuchando = true;
+      brujulaRecibioDatos = false;
+      brujulaObjetivo = null;
+      brujulaEvento = ('ondeviceorientationabsolute' in window) ? 'deviceorientationabsolute' : 'deviceorientation';
+      try { window.addEventListener(brujulaEvento, alOrientacionDispositivo, true); } catch (e) { }
+      // Sin datos de brújula en 1,6 s (ordenador de sobremesa, Android sin
+      // evento absoluto) se vuelve sola al modo centrado, con aviso.
+      if (brujulaTimerSinDatos) { clearTimeout(brujulaTimerSinDatos); brujulaTimerSinDatos = 0; }
+      brujulaTimerSinDatos = setTimeout(() => {
+        brujulaTimerSinDatos = 0;
+        if (estadoUbicacion === 2 && !brujulaRecibioDatos) {
+          fijarEstadoUbicacion(1, { silencioso: true });
+          mostrarEstado(t('compassUnavailable', 'Este dispositivo no tiene brújula disponible; el mapa sigue centrado en ti.'), 'info');
+        }
+      }, 1600);
+    }
+
+    function pararBrujula() {
+      if (brujulaEscuchando) {
+        brujulaEscuchando = false;
+        try { window.removeEventListener(brujulaEvento, alOrientacionDispositivo, true); } catch (e) { }
+        brujulaEvento = null;
+      }
+      if (brujulaRafId) { cancelAnimationFrame(brujulaRafId); brujulaRafId = 0; }
+      if (brujulaTimerSinDatos) { clearTimeout(brujulaTimerSinDatos); brujulaTimerSinDatos = 0; }
+      brujulaObjetivo = null;
+    }
+
+    function pedirPermisoBrujula() {
+      // iOS 13+: SOLO vale llamarlo dentro de un gesto del usuario (este
+      // toque lo es) y su prompt puede tardar segundos: se espera lo que
+      // haga falta. En el resto de plataformas no hace falta permiso… pero
+      // ojo: Chrome de escritorio EXPONE requestPermission y su promesa
+      // puede no resolverse nunca; ahí se sigue adelante a los 900 ms y, si
+      // de verdad no hay sensor, el failsafe de arrancarBrujula devuelve al
+      // modo centrado con aviso.
+      try {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          const peticion = DeviceOrientationEvent.requestPermission().then((estado) => estado === 'granted').catch(() => false);
+          const esIOS = /iP(hone|ad|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          if (esIOS) return peticion;
+          return Promise.race([peticion, new Promise((resolve) => setTimeout(() => resolve(true), 900))]);
+        }
+      } catch (e) { }
+      return Promise.resolve(true);
+    }
+
+    function alRecibirPosicionSeguimiento(pos) {
+      try {
+        if (estadoUbicacion === 0 || document.hidden) return;
+        if (watchId != null || paseoActivo) return; // la caminata y el paseo ya llevan la cámara
+        const coords = pos && pos.coords;
+        if (!coords || !isFinite(coords.latitude) || !isFinite(coords.longitude)) return;
+        const ahora = Date.now();
+        if (ahora - ubiSegUltimoEnvioMs < 1400) return; // como mucho una cámara cada 1,4 s
+        const punto = [coords.longitude, coords.latitude];
+        // Menos de 8 m es tembleque del GPS: la cámara no se mueve.
+        if (ubiSegUltimoCentro && turf.distance(turf.point(ubiSegUltimoCentro), turf.point(punto), { units: 'meters' }) < 8) return;
+        ubiSegUltimoEnvioMs = ahora;
+        ubiSegUltimoCentro = punto;
+        map.easeTo({ center: punto, duration: 600, essential: true });
+      } catch (e) { /* el seguimiento jamás rompe el mapa */ }
+    }
+
+    function arrancarSeguimientoCamara() {
+      if (ubiSegWatchId != null || !('geolocation' in navigator)) return;
+      ubiSegUltimoCentro = null;
+      try {
+        // Misma receta de batería que la caminata: localización de red
+        // (±20-40 m bastan para centrar la vista), nada de chip GPS a
+        // máxima potencia durante todo el paseo.
+        ubiSegWatchId = navigator.geolocation.watchPosition(
+          alRecibirPosicionSeguimiento,
+          (err) => {
+            // Permiso denegado: sin seguimiento. Los avisos los pone el
+            // flujo de calibración de siempre; aquí solo se desiste.
+            if (err && err.code === 1) fijarEstadoUbicacion(0, { silencioso: true });
+          },
+          { enableHighAccuracy: false, maximumAge: 3000, timeout: 15000 }
+        );
+      } catch (e) { ubiSegWatchId = null; }
+    }
+
+    function pararSeguimientoCamara() {
+      if (ubiSegWatchId != null) { try { navigator.geolocation.clearWatch(ubiSegWatchId); } catch (e) { } ubiSegWatchId = null; }
+      ubiSegUltimoCentro = null;
+    }
+
+    function pintarEstadoUbicacion() {
+      const btn = document.getElementById('rsCamUbicacion');
+      if (!btn) return;
+      if (iconoUbiLogoHtml == null) { try { iconoUbiLogoHtml = btn.innerHTML; } catch (e) { iconoUbiLogoHtml = ''; } }
+      btn.classList.toggle('rs-seguimiento-activo', estadoUbicacion === 1);
+      btn.classList.toggle('rs-brujula-activa', estadoUbicacion === 2);
+      btn.setAttribute('aria-pressed', estadoUbicacion > 0 ? 'true' : 'false');
+      if (estadoUbicacion === 2) {
+        if (btn.dataset.iconoUbi !== 'brujula') { btn.innerHTML = ICONO_UBI_BRUJULA; btn.dataset.iconoUbi = 'brujula'; }
+      } else if (btn.dataset.iconoUbi === 'brujula') {
+        btn.innerHTML = iconoUbiLogoHtml;
+        btn.dataset.iconoUbi = 'logo';
+      }
+      const titulo = estadoUbicacion === 2
+        ? t('compassModeHint', 'Brújula activa: el mapa gira contigo. Toca para volver al norte fijo.')
+        : estadoUbicacion === 1
+          ? t('followModeHint', 'Centrado en tu ubicación. Toca otra vez para que el mapa gire hacia donde apuntas.')
+          : t('myLocationHint', 'Usa tu GPS: Manolit∞ será tu punto de ubicación en el mapa; otros lugares pueden aparecer como puntos.');
+      btn.title = titulo;
+      btn.setAttribute('aria-label', titulo);
+    }
+
+    function fijarEstadoUbicacion(nuevo, opciones) {
+      const silencioso = !!(opciones && opciones.silencioso);
+      const mantenerRumbo = !!(opciones && opciones.mantenerRumbo);
+      nuevo = Math.max(0, Math.min(2, nuevo | 0));
+      const anterior = estadoUbicacion;
+      if (nuevo === anterior) { pintarEstadoUbicacion(); return; }
+      estadoUbicacion = nuevo;
+      if (nuevo === 0) {
+        pararSeguimientoCamara();
+        pararBrujula();
+      } else if (nuevo === 1) {
+        pararBrujula();
+        arrancarSeguimientoCamara();
+        // Norte arriba… salvo que vengas de girar el mapa con los dedos:
+        // entonces tu rumbo manual manda y no se fuerza el 0.
+        if (!mantenerRumbo) {
+          try { if (Math.abs(map.getBearing()) > 0.5) map.easeTo({ bearing: 0, duration: 450, essential: true }); } catch (e) { }
+        }
+      } else {
+        arrancarSeguimientoCamara();
+        arrancarBrujula();
+      }
+      pintarEstadoUbicacion();
+      if (!silencioso) {
+        if (nuevo === 2) mostrarEstado(t('compassModeOn', 'Modo brújula: el mapa gira hacia donde apuntas.'), 'ok');
+        else if (nuevo === 1 && anterior === 2) mostrarEstado(t('compassModeOff', 'Brújula desactivada: norte arriba fijo.'), 'ok');
+      }
+    }
+
+    // Puente para los controles que viven en otro ámbito (la botonera de
+    // cámara y la re-traducción de idiomas), el patrón window.* de la casa.
+    window.manolitModoBrujula = {
+      estado: () => estadoUbicacion,
+      fijar: (n, ops) => fijarEstadoUbicacion(n, ops),
+      repintar: () => pintarEstadoUbicacion()
+    };
+
+    // Salidas por gesto, estilo Google Maps: arrastrar el mapa suelta el
+    // seguimiento por completo (→0); girarlo con los dedos apaga solo la
+    // brújula (2→1) y, si no había brújula, suelta también el seguimiento
+    // (1→0). originalEvent = viene de tus dedos: los easeTo programados del
+    // GPS, de la brújula y del HUD no lo llevan y no cuentan.
+    map.on('dragstart', (ev) => {
+      if (!ev || !ev.originalEvent) return;
+      if (estadoUbicacion !== 0) fijarEstadoUbicacion(0, { silencioso: true });
+    });
+    map.on('rotatestart', (ev) => {
+      if (!ev || !ev.originalEvent) return;
+      if (estadoUbicacion === 2) fijarEstadoUbicacion(1, { silencioso: true, mantenerRumbo: true });
+      else if (estadoUbicacion === 1) fijarEstadoUbicacion(0, { silencioso: true, mantenerRumbo: true });
+    });
+
+    // Pestaña oculta: el watch del seguimiento duerme (la brújula no gasta:
+    // sin pantalla no llegan eventos). Al volver, retoma si seguía activo.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) pararSeguimientoCamara();
+      else if (estadoUbicacion !== 0) arrancarSeguimientoCamara();
+    });
+
     btnUbicacion.addEventListener('click', () => {
       if (!('geolocation' in navigator)) {
         mostrarEstado(t('errorGeolocation', 'Este navegador no permite compartir tu ubicación.'), 'error');
@@ -4144,7 +4418,27 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
         }
       } catch (e) { }
       armarDetectorMovimiento();
-      mostrarEstado(t('locationCalibrating', 'Calibrando el GPS, unos segundos…'));
+      // Ciclo de estados estilo Google Maps (dic-2026, ADITIVO): el primer
+      // toque centra y te sigue con el norte arriba, el segundo enciende la
+      // brújula (el mapa gira hacia donde apuntas) y el tercero vuelve al
+      // norte fijo. Debajo corre intacto el flujo de siempre: calibrar el
+      // GPS, plantar tu punto como origen y volar la cámara una vez.
+      const estadoUbiPrevio = estadoUbicacion;
+      if (estadoUbiPrevio === 0) {
+        fijarEstadoUbicacion(1);
+      } else if (estadoUbiPrevio === 1) {
+        // iOS 13+ exige el permiso de orientación dentro del propio gesto.
+        pedirPermisoBrujula().then((concedido) => {
+          if (estadoUbicacion !== 1) return; // saliste del modo mientras tanto
+          if (concedido) fijarEstadoUbicacion(2);
+          else mostrarEstado(t('compassDenied', 'Sin permiso para la brújula el mapa no puede girar; sigue centrado en ti.'), 'error');
+        });
+      } else {
+        fijarEstadoUbicacion(1);
+      }
+      // El «calibrando» solo tiene sentido en el primer toque; en los
+      // siguientes el GPS ya está colocado y el aviso mentiría.
+      if (estadoUbiPrevio === 0) mostrarEstado(t('locationCalibrating', 'Calibrando el GPS, unos segundos…'));
       // Por (sep-2026): NADA de armar solo el
       // modo «elegir en el mapa». El GPS se enciende, se calibra, planta
       // tu punto como origen y se apaga. Tú decides el siguiente paso.
@@ -4378,6 +4672,7 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
       if (paseoActivo) return;
       if (watchId != null) detenerCaminata(); // no convivir con la caminata GPS real
       try { dormirGPS(); } catch (e) { } // el paseo es cámara libre: el seguimiento también cede
+      try { fijarEstadoUbicacion(0, { silencioso: true }); } catch (e) { } // el paseo manda en la cámara: suelta seguimiento y brújula
 
       // Guardamos el estado real del mapa para poder volver a él tal cual al salir
       paseoEstadoPrevio = {
@@ -8424,7 +8719,12 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
       btnLoc.setAttribute('aria-label', btnLoc.title);
     }
     const btnCamUbiIdioma = document.getElementById('rsCamUbicacion');
-    if (btnCamUbiIdioma) btnCamUbiIdioma.title = t('myLocationHint', 'Usa tu GPS: Manolit∞ será tu punto de ubicación en el mapa; otros lugares pueden aparecer como puntos.');
+    if (btnCamUbiIdioma) {
+      // Con el seguimiento o la brújula encendidos el título depende del
+      // estado: lo repinta el módulo de ubicación ya en el idioma nuevo.
+      if (window.manolitModoBrujula && typeof window.manolitModoBrujula.repintar === 'function') window.manolitModoBrujula.repintar();
+      else btnCamUbiIdioma.title = t('myLocationHint', 'Usa tu GPS: Manolit∞ será tu punto de ubicación en el mapa; otros lugares pueden aparecer como puntos.');
+    }
         const btnWalk = document.getElementById('rsBtnWalk');
     if (btnWalk && !btnWalk.classList.contains('rs-activo')) btnWalk.textContent = t('walkModeStart', 'Iniciar caminata');
     // El atajo del resumen habla el mismo idioma que el botón de siempre.
@@ -8590,6 +8890,16 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
       /* Mi ubicación: el logo Manolit en miniatura (bucle infinito, sol
          dorado, corazón vino), diseño propio en vez de la diana genérica. */
       #rsCamUbicacion svg{ display:block; margin:auto; width:16px; height:23px; }
+      /* Estados del botón de ubicación (dic-2026): centrado = anillo teal;
+         brújula = anillo naranja y flecha cuadrada en vez del logo alto. */
+      #rsCamUbicacion.rs-seguimiento-activo{ box-shadow:0 0 0 2px rgba(0,122,135,.85), 0 3px 10px rgba(22,35,46,.25); }
+      #rsCamUbicacion.rs-brujula-activa{ box-shadow:0 0 0 2px rgba(255,107,26,.95), 0 3px 10px rgba(22,35,46,.25); }
+      #rsCamUbicacion.rs-brujula-activa svg{ width:18px; height:18px; }
+      /* En la consola oscura del mapa (style.css manda con !important) el
+         anillo va por dentro para no alterar el tamaño del botón. */
+      #main-content #rsCamUbicacion.rs-seguimiento-activo{ box-shadow:inset 0 0 0 2px #35B6C6 !important; }
+      #main-content #rsCamUbicacion.rs-brujula-activa{ box-shadow:inset 0 0 0 2px #FF6B1A !important; }
+      #main-content #rsCamUbicacion.rs-brujula-activa svg{ width:20px !important; height:20px !important; }
       /* Pulso al tocarla: así se nota que ha respondido aunque el
          mapa ya estuviera al norte y nivelado. */
       @keyframes rsBrujulaPulso{ 0%{ scale:1; } 40%{ scale:1.3; } 100%{ scale:1; } }
@@ -8620,6 +8930,7 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
         #rsCamCtl button{ width:28px; height:28px; font-size:12px; border-radius:8px; border-width:1.5px; }
         #rsCamBrujula svg{ width:14px; height:14px; }
         #rsCamUbicacion svg{ width:12px; height:18px; }
+        #rsCamUbicacion.rs-brujula-activa svg{ width:14px; height:14px; }
         #rsCamCtl button.manolito-fs-btn{ background-size:14px 14px; }
       }
     `;
@@ -8727,6 +9038,9 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
         paseoJugador.pitch = CONFIG.paseoPitchInicial;
         return;
       }
+      // Si la brújula automática estaba encendida, «volver al norte» la
+      // apaga y te deja en seguimiento centrado (como en Google Maps).
+      try { if (window.manolitModoBrujula && window.manolitModoBrujula.estado() === 2) window.manolitModoBrujula.fijar(1, { silencioso: true }); } catch (e) { }
       try { map.easeTo({ bearing: 0, pitch: CONFIG.pitchInicial, duration: 400, essential: true }); } catch (e) { /* mapa a medio crear */ }
     });
     const brujulaSvg = btnCamBrujula.querySelector('svg');

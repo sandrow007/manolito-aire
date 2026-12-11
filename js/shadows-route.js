@@ -4386,14 +4386,20 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
     // brújula (2→1) y, si no había brújula, suelta también el seguimiento
     // (1→0). originalEvent = viene de tus dedos: los easeTo programados del
     // GPS, de la brújula y del HUD no lo llevan y no cuentan.
+    // OJO con el pellizco de zoom: el gesto de DOS dedos desplaza un poco
+    // el centro y MapLibre lo emite como dragstart/rotatestart igual que un
+    // arrastre. Eso no es «suelta el seguimiento», es zoom: solo se sale
+    // con el gesto de UN dedo (o con el ratón).
+    const esGestoDeDosDedos = (ev) => !!(ev && ev.originalEvent && ev.originalEvent.touches && ev.originalEvent.touches.length >= 2);
     map.on('dragstart', (ev) => {
       if (!ev || !ev.originalEvent) return;
+      if (esGestoDeDosDedos(ev)) return;
       if (estadoUbicacion !== 0) fijarEstadoUbicacion(0, { silencioso: true });
     });
     map.on('rotatestart', (ev) => {
       if (!ev || !ev.originalEvent) return;
       if (estadoUbicacion === 2) fijarEstadoUbicacion(1, { silencioso: true, mantenerRumbo: true });
-      else if (estadoUbicacion === 1) fijarEstadoUbicacion(0, { silencioso: true, mantenerRumbo: true });
+      else if (estadoUbicacion === 1 && !esGestoDeDosDedos(ev)) fijarEstadoUbicacion(0, { silencioso: true, mantenerRumbo: true });
     });
 
     // Pestaña oculta: el watch del seguimiento duerme (la brújula no gasta:

@@ -188,26 +188,43 @@
   }
 
   /* ---------------- Estilos propios (autocontenidos) --------------------- */
+  // 14-dic-2026 (orden del jefe): PIEL DE MARCA MANOLIT, nada inventado.
+  // Todo usa las variables globales de css/style.css (--surface, --ink,
+  // --border, --hover, --accent, --paper, --ux-radius-*, --ux-shadow-float),
+  // así el widget cambia solo con el modo claro/oscuro y con cada paleta,
+  // igual que el resto de la web. Y UNA SOLA LÍNEA siempre: flex-wrap
+  // nowrap, el texto del estado se encoge con puntos suspensivos y en
+  // pantalla estrecha los botones usan su versión corta. Prohibido que un
+  // botón caiga huérfano a una segunda línea.
   function inyectarEstilos() {
     if (document.getElementById('ruido-calle-styles')) return;
     var estilo = document.createElement('style');
     estilo.id = 'ruido-calle-styles';
     estilo.textContent =
-      '.rc-indicador{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:10px 14px;border-radius:14px;background:rgba(8,12,20,.94);color:#f4f8f9;font:13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.3);}' +
-      '.rc-punto-vivo{width:10px;height:10px;border-radius:50%;background:#e03131;flex:0 0 auto;}' +
-      '.rc-nivel{font-weight:650;}' +
-      '.rc-crono{font-variant-numeric:tabular-nums;opacity:.85;font-size:12px;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.1);}' +
-      '.rc-tag{opacity:.75;font-size:11px;}' +
-      '.rc-btn{border:0;border-radius:10px;padding:7px 12px;background:#35C4D4;color:#06262b;font:650 12px/1 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;}' +
+      '.rc-indicador{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;flex-wrap:nowrap;gap:8px;max-width:calc(100vw - 24px);padding:8px 12px;border-radius:var(--ux-radius-pill,999px);border:1px solid var(--border,rgba(14,59,71,.14));background:var(--surface,rgba(255,255,255,.92));color:var(--ink,#0D1F26);font-family:var(--ux-font-sans,system-ui,sans-serif);font-size:12px;line-height:1.3;box-shadow:var(--ux-shadow-float,0 8px 24px rgba(0,0,0,.2));}' +
+      '.rc-punto-vivo{width:8px;height:8px;border-radius:50%;background:#e03131;flex:0 0 auto;}' +
+      '.rc-nivel{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto;}' +
+      '.rc-crono{font-variant-numeric:tabular-nums;opacity:.85;font-size:11px;padding:2px 7px;border-radius:var(--ux-radius-control,8px);background:var(--hover,rgba(14,59,71,.08));flex:0 0 auto;}' +
+      '.rc-tag{opacity:.7;font-size:10px;white-space:nowrap;flex:0 0 auto;}' +
+      '.rc-btn{border:0;border-radius:var(--ux-radius-pill,999px);padding:6px 12px;background:var(--accent,#FF6B1A);color:var(--paper,#F6FAF7);font-family:inherit;font-weight:650;font-size:11px;line-height:1.2;cursor:pointer;white-space:nowrap;flex:0 0 auto;transition:filter 200ms ease;}' +
+      '.rc-btn:hover{filter:brightness(1.06);}' +
       '.rc-btn:disabled{opacity:.45;cursor:default;}' +
-      '.rc-btn-sec{background:rgba(255,255,255,.14);color:#f4f8f9;}' +
-      '.rc-aviso-fondo{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(8,12,20,.45);padding:16px;}' +
-      '.rc-aviso{max-width:min(340px, calc(100vw - 32px));padding:16px 18px;border-radius:16px;background:#F6FAF7;color:#0D1F26;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 12px 32px rgba(22,35,46,.25);}' +
+      '.rc-btn-sec{background:var(--hover,rgba(14,59,71,.08));color:var(--ink,#0D1F26);border:1px solid var(--border,rgba(14,59,71,.14));}' +
+      '.rc-txt-corto{display:none;}' +
+      '.rc-aviso-fondo{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(13,31,38,.45);padding:16px;}' +
+      '.rc-aviso{max-width:min(340px, calc(100vw - 32px));padding:16px 18px;border-radius:var(--ux-radius-card,16px);border:1px solid var(--border,rgba(14,59,71,.14));background:var(--paper,#F6FAF7);color:var(--ink,#0D1F26);font-family:var(--ux-font-sans,system-ui,sans-serif);font-size:14px;line-height:1.45;box-shadow:var(--ux-shadow-float,0 12px 32px rgba(22,35,46,.25));}' +
       '.rc-aviso h3{margin:0 0 6px;font-size:15px;}' +
       '.rc-aviso p{margin:0 0 12px;}' +
       '.rc-aviso-acciones{display:flex;gap:8px;justify-content:flex-end;}' +
-      '.rc-toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:70;max-width:calc(100vw - 32px);padding:9px 14px;border-radius:12px;background:rgba(8,12,20,.94);color:#f4f8f9;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;}' +
-      '@media (max-width:640px){.rc-indicador{bottom:10px;padding:9px 12px;gap:8px;font-size:12px;}}';
+      '.rc-toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:70;max-width:calc(100vw - 32px);padding:9px 14px;border-radius:var(--ux-radius-panel,12px);border:1px solid var(--border,rgba(14,59,71,.14));background:var(--surface,rgba(255,255,255,.94));color:var(--ink,#0D1F26);font-family:var(--ux-font-sans,system-ui,sans-serif);font-size:12px;line-height:1.4;text-align:center;}' +
+      '@media (max-width:640px){' +
+        '.rc-indicador{bottom:10px;padding:7px 10px;gap:6px;font-size:11px;}' +
+        '.rc-tag{display:none;}' + // "Sin calibrar" sigue visible en la casilla del panel de capas
+        '.rc-txt-largo{display:none;}' +
+        '.rc-txt-corto{display:inline;}' +
+        '.rc-btn{padding:5px 9px;font-size:11px;}' +
+        '.rc-crono{font-size:10px;padding:2px 5px;}' +
+      '}';
     document.head.appendChild(estilo);
   }
 
@@ -342,17 +359,30 @@
     btnReanudar.type = 'button';
     btnReanudar.className = 'rc-btn rc-btn-sec';
     btnReanudar.id = 'rc-btn-reanudar';
-    btnReanudar.textContent = t('noiseReanudar', 'Volver a medir');
     btnReanudar.hidden = true;
+    // Texto largo en pantalla normal y corto en móvil, para que el widget
+    // quepa en UNA línea. Misma frase, mismo idioma, sin inventar etiquetas.
+    btnReanudar.innerHTML = '<span class="rc-txt-largo"></span><span class="rc-txt-corto"></span>';
+    btnReanudar.querySelector('.rc-txt-largo').textContent = t('noiseReanudar', 'Volver a medir');
+    btnReanudar.querySelector('.rc-txt-corto').textContent = t('noiseReanudarCorto', 'Medir');
     btnReanudar.addEventListener('click', reanudar);
     var btnNueva = document.createElement('button');
     btnNueva.type = 'button';
     btnNueva.className = 'rc-btn rc-btn-sec';
     btnNueva.id = 'rc-btn-nueva';
-    btnNueva.textContent = t('noiseNuevaMedicion', 'Nueva medición');
     btnNueva.hidden = true;
+    btnNueva.innerHTML = '<span class="rc-txt-largo"></span><span class="rc-txt-corto"></span>';
+    btnNueva.querySelector('.rc-txt-largo').textContent = t('noiseNuevaMedicion', 'Nueva medición');
+    btnNueva.querySelector('.rc-txt-corto').textContent = t('noiseNuevaMedicionCorta', 'Nueva');
     btnNueva.addEventListener('click', function () {
       puntos = [];
+      // FIX 14-dic-2026 (orden del jefe): Nueva medición empieza DE CERO.
+      // Antes llamaba a reanudar() conservando inicioMedicion, así que el
+      // cronómetro seguía desde la sesión anterior ("empieza desde donde lo
+      // dejé"). Poniendo inicioMedicion a 0, iniciar() lo arranca en el
+      // instante actual y el cronómetro nace en 0:00, como debe ser.
+      inicioMedicion = 0;
+      paradoEn = 0;
       pintarPuntos();
       reanudar();
     });
@@ -360,7 +390,9 @@
     btnCsv.type = 'button';
     btnCsv.className = 'rc-btn';
     btnCsv.id = 'rc-btn-csv';
-    btnCsv.textContent = t('noiseDescargar', 'Descargar mediciones');
+    btnCsv.innerHTML = '<span class="rc-txt-largo"></span><span class="rc-txt-corto"></span>';
+    btnCsv.querySelector('.rc-txt-largo').textContent = t('noiseDescargar', 'Descargar mediciones');
+    btnCsv.querySelector('.rc-txt-corto').textContent = t('noiseDescargarCorto', 'Descargar');
     btnCsv.disabled = true;
     btnCsv.addEventListener('click', descargarCsv);
     var btnCerrar = document.createElement('button');

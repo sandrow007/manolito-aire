@@ -569,7 +569,7 @@
 // sigue emulada. Cambian js/shadows-route.js, js/arboles-sevilla.js,
 // js/clima-2050-source.js, scripts/validate-target-geojson.mjs,
 // data/clima2050/target/ (marcador + README) e index.html (?v=).
-const VERSION = '2026-12-14-a-ruido-ondas'; // Capa "Ruido" v4: dibujo de ondas translúcidas (halo + 2 anillos + núcleo + pulso en la última medición), sin manchas sólidas. v3: reintento de micrófono con restricciones básicas si el stream no es usable; network-first en el SW para ruido-calle.js (se acabó el péndulo de versiones viejas)
+const VERSION = '2026-12-14-c-ruido-niveles'; // Capa "Ruido" v6: fórmula Leq corregida (suma energética, no media por bins) y umbrales recalibrados, el nivel ya responde a la voz en vez de salir siempre verde. v5: fix Parar/Nueva medición (el indicador ya no desaparece, reanudar remarca la casilla), huella que sigue los pasos sin apilar puntos y etiqueta solo en la última medición. v4: dibujo de ondas translúcidas (halo + 2 anillos + núcleo + pulso en la última medición), sin manchas sólidas. v3: reintento de micrófono con restricciones básicas si el stream no es usable; network-first en el SW para ruido-calle.js (se acabó el péndulo de versiones viejas)
 // 2026-12-09-j: clima-2050: TARGET (Sevilla, detallado) FUSIONADO con el master emulado (Mairena/Bollullos/Écija/Tiflis no desaparecen); fuente por zona (_fuente) + badge TARGET/Estimado
 // 2026-12-09-h: TARGET REAL ENTRADO. El marcador de posición se sustituye
 // por los resultados publicados por los autores del estudio (visor

@@ -2174,15 +2174,22 @@ body.mode-peque .im-lost-btn{
   color:var(--sky-mid);
 }
 
-/* 12-dic-2026: galería de fotos del recuerdo de la feria de Mairena. */
+/* 12-dic-2026: galería de fotos del recuerdo de la feria de Mairena.
+   13-dic-2026: con UNA sola foto (o pocas) la rejilla auto-fit las
+   estiraba a todo el ancho de la tarjeta y parecían gigantes. Ahora
+   cada foto tiene ancho tope (240px) y la rejilla se centra; con varias
+   fotos se reparten igual que siempre, y en todos los modos (peque,
+   yayo, científico, accesible) se ve igual que en el modo normal. */
 .salidas-calle-fotos{
   margin-top:12px;
   display:grid;
-  grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns:repeat(auto-fit, minmax(150px, 240px));
   gap:10px;
+  justify-content:start;
 }
 .salidas-calle-fotos img{
   width:100%;
+  max-width:240px;
   height:auto;
   aspect-ratio:3 / 4;
   object-fit:cover;

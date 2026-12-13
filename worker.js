@@ -1671,7 +1671,7 @@ export default {
 
     const respuesta = await env.ASSETS.fetch(request);
     const headers = new Headers(respuesta.headers);
-    headers.set('Permissions-Policy', 'geolocation=(self)');
+    headers.set('Permissions-Policy', 'geolocation=(self), microphone=(self)');
     return new Response(respuesta.body, {
       status: respuesta.status,
       statusText: respuesta.statusText,

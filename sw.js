@@ -569,7 +569,8 @@
 // sigue emulada. Cambian js/shadows-route.js, js/arboles-sevilla.js,
 // js/clima-2050-source.js, scripts/validate-target-geojson.mjs,
 // data/clima2050/target/ (marcador + README) e index.html (?v=).
-const VERSION = '2026-12-09-j-target-mas-estimado'; // clima-2050: TARGET (Sevilla, detallado) FUSIONADO con el master emulado (Mairena/Bollullos/Écija/Tiflis no desaparecen); fuente por zona (_fuente) + badge TARGET/Estimado
+const VERSION = '2026-12-13-c-capa-ruido'; // Capa "Ruido" v3: reintento de micrófono con restricciones básicas si el stream no es usable; network-first en el SW para ruido-calle.js (se acabó el péndulo de versiones viejas)
+// 2026-12-09-j: clima-2050: TARGET (Sevilla, detallado) FUSIONADO con el master emulado (Mairena/Bollullos/Écija/Tiflis no desaparecen); fuente por zona (_fuente) + badge TARGET/Estimado
 // 2026-12-09-h: TARGET REAL ENTRADO. El marcador de posición se sustituye
 // por los resultados publicados por los autores del estudio (visor
 // seville-heat-risk, data/secciones.geojson, 500 secciones residenciales):
@@ -876,7 +877,7 @@ self.addEventListener('fetch', function(ev) {
 	// Capas en desarrollo activo: red primero para que un arreglo llegue al
 	// momento (con caché como respaldo sin conexión).
 	if (url.origin === self.location.origin &&
-		/\/js\/(transporte-publico|rutas-bici|fuentes-agua|clima-2050|clima-2050-source|shadows-route)\.js$/i.test(url.pathname)) {
+		/\/js\/(transporte-publico|rutas-bici|fuentes-agua|clima-2050|clima-2050-source|shadows-route|ruido-calle)\.js$/i.test(url.pathname)) {
 		ev.respondWith(networkFirst(peticion));
 		return;
 	}

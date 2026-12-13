@@ -31,8 +31,31 @@
 
   var SOURCE_ID = 'ruido-calle-source';
   var LAYER_ID = 'ruido-calle-puntos';
+  // 14-dic-2026 (orden del jefe): las mediciones se dibujan como ONDAS
+  // ACÚSTICAS suaves y translúcidas (halo + anillos de opacidad baja +
+  // núcleo pequeño), no como manchas sólidas que tapan los árboles. La
+  // medición más reciente lleva además un pulso discreto.
+  var PULSO_SOURCE_ID = 'ruido-calle-pulso-source';
+  var CAPA_HALO = 'ruido-calle-halo';
+  var CAPA_ANILLO_1 = 'ruido-calle-anillo-1';
+  var CAPA_ANILLO_2 = 'ruido-calle-anillo-2';
+  var CAPA_NUCLEO = 'ruido-calle-nucleo';
+  var CAPA_PULSO = 'ruido-calle-pulso';
+  var PULSO_PERIODO_MS = 2400; // un ciclo suave, sin estridencias
+  var PULSO_PASO_MS = 90;      // ~11 Hz con transición de 150 ms: fluido y barato
 
   var COLORES = { bajo: '#2f9e44', medio: '#f08c00', alto: '#e03131' };
+
+  // Color por nivel reutilizable en cualquier paint (anillos, núcleo, pulso).
+  var COLOR_POR_NIVEL = function () {
+    return [
+      'match', ['get', 'nivel'],
+      'bajo', COLORES.bajo,
+      'medio', COLORES.medio,
+      'alto', COLORES.alto,
+      COLORES.medio
+    ];
+  };
 
   /* ---------------- Funciones puras (también para tests) ----------------- */
 
@@ -506,7 +529,58 @@
     try {
       var source = map.getSource(SOURCE_ID);
       if (source) source.setData(geojsonPuntos());
+      pintarPulso();
     } catch (e) { /* el estilo aún no está listo */ }
+  }
+
+  /* --------- Pulso discreto en la medición más reciente -------------------
+     Una fuente con UN solo punto (el último) y una capa de anillo cuyo
+     radio crece y se desvanece en un ciclo tranquilo. Solo corre mientras
+     se mide y hay puntos; en pausa se queda quieto y al cerrar desaparece. */
+  var pulsoTimer = 0;
+  var ultimoTickPulso = 0;
+
+  function geojsonUltimoPunto() {
+    var features = [];
+    if (puntos.length) {
+      var p = puntos[puntos.length - 1];
+      features.push({
+        type: 'Feature',
+        properties: { nivel: p.nivel },
+        geometry: { type: 'Point', coordinates: [p.lon, p.lat] }
+      });
+    }
+    return { type: 'FeatureCollection', features: features };
+  }
+
+  function pintarPulso() {
+    try {
+      var src = map && map.getSource(PULSO_SOURCE_ID);
+      if (src) src.setData(geojsonUltimoPunto());
+    } catch (e) { /* estilo a medio cargar */ }
+  }
+
+  function tickPulso() {
+    try {
+      if (!map || !map.getLayer(CAPA_PULSO) || !puntos.length) return;
+      // Fase 0..1 del ciclo: el anillo nace en el núcleo y se desvanece al
+      // expandirse. Opacidad máxima 0.32: discreto de verdad, no un foco.
+      var fase = (Date.now() % PULSO_PERIODO_MS) / PULSO_PERIODO_MS;
+      var radio = 8 + fase * 30;
+      var opacidad = 0.32 * (1 - fase);
+      map.setPaintProperty(CAPA_PULSO, 'circle-radius', radio);
+      map.setPaintProperty(CAPA_PULSO, 'circle-stroke-opacity', opacidad);
+      ultimoTickPulso = Date.now();
+    } catch (e) { /* capa recreada a la vez: el siguiente tick lo pinta */ }
+  }
+
+  function arrancarPulso() {
+    if (pulsoTimer) return;
+    pulsoTimer = global.setInterval(tickPulso, PULSO_PASO_MS);
+  }
+
+  function pararPulso() {
+    if (pulsoTimer) { global.clearInterval(pulsoTimer); pulsoTimer = 0; }
   }
 
   function ensureLayer(recrear) {
@@ -529,7 +603,10 @@
       // puede conservar su caché sin teselas válidas tras el cambio.
       if (recrear) {
         if (map.getLayer(LAYER_ID + '-etiqueta')) map.removeLayer(LAYER_ID + '-etiqueta');
-        if (map.getLayer(LAYER_ID)) map.removeLayer(LAYER_ID);
+        [CAPA_PULSO, CAPA_NUCLEO, CAPA_ANILLO_2, CAPA_ANILLO_1, CAPA_HALO].forEach(function (id) {
+          if (map.getLayer(id)) map.removeLayer(id);
+        });
+        if (map.getSource(PULSO_SOURCE_ID)) map.removeSource(PULSO_SOURCE_ID);
         if (map.getSource(SOURCE_ID)) map.removeSource(SOURCE_ID);
       }
       if (!map.getSource(SOURCE_ID)) {
@@ -538,32 +615,113 @@
           data: geojsonPuntos()
         });
       }
-      if (!map.getLayer(LAYER_ID)) {
-        // Los puntos no son todos iguales: el TAMAÑO y el color dicen el
-        // nivel (bajo/medio/alto) y la etiqueta dice la hora y el nivel, para
-        // que se pueda leer en el mapa qué hay bajo cada punto.
+      if (!map.getSource(PULSO_SOURCE_ID)) {
+        map.addSource(PULSO_SOURCE_ID, {
+          type: 'geojson',
+          data: geojsonUltimoPunto()
+        });
+      }
+
+      /* DIBUJO DE ONDAS (14-dic-2026): cada medición es una onda acústica
+         tranquila, no una mancha. Cuatro capas por punto, de abajo arriba:
+         halo difuso casi invisible, dos anillos finos de color con la
+         opacidad cayendo hacia fuera y un núcleo pequeño y nítido que
+         ancla la lectura. El tamaño y el color siguen diciendo el nivel
+         (bajo/medio/alto) igual que antes, y la etiqueta no cambia. Al ser
+         translúcidas, los árboles y las sombras se ven a través. */
+      if (!map.getLayer(CAPA_HALO)) {
         map.addLayer({
-          id: LAYER_ID,
+          id: CAPA_HALO,
           type: 'circle',
           source: SOURCE_ID,
           paint: {
             'circle-radius': [
               'interpolate', ['linear'], ['get', 'nivelDb'],
-              -60, 4,
-              -45, 8,
-              -30, 14
+              -60, 12,
+              -45, 22,
+              -30, 36
             ],
-            'circle-color': [
-              'match', ['get', 'nivel'],
-              'bajo', COLORES.bajo,
-              'medio', COLORES.medio,
-              'alto', COLORES.alto,
-              COLORES.medio
+            'circle-color': COLOR_POR_NIVEL(),
+            'circle-opacity': 0.08,
+            'circle-blur': 0.55
+          }
+        });
+      }
+      if (!map.getLayer(CAPA_ANILLO_1)) {
+        map.addLayer({
+          id: CAPA_ANILLO_1,
+          type: 'circle',
+          source: SOURCE_ID,
+          paint: {
+            'circle-radius': [
+              'interpolate', ['linear'], ['get', 'nivelDb'],
+              -60, 8,
+              -45, 14,
+              -30, 22
             ],
-            'circle-opacity': 0.75,
+            'circle-color': 'rgba(0,0,0,0)', // hueco: solo vive el borde
+            'circle-stroke-color': COLOR_POR_NIVEL(),
             'circle-stroke-width': 2,
+            'circle-stroke-opacity': 0.5,
+            'circle-blur': 0.12
+          }
+        });
+      }
+      if (!map.getLayer(CAPA_ANILLO_2)) {
+        map.addLayer({
+          id: CAPA_ANILLO_2,
+          type: 'circle',
+          source: SOURCE_ID,
+          paint: {
+            'circle-radius': [
+              'interpolate', ['linear'], ['get', 'nivelDb'],
+              -60, 15,
+              -45, 26,
+              -30, 40
+            ],
+            'circle-color': 'rgba(0,0,0,0)',
+            'circle-stroke-color': COLOR_POR_NIVEL(),
+            'circle-stroke-width': 1.4,
+            'circle-stroke-opacity': 0.2,
+            'circle-blur': 0.25
+          }
+        });
+      }
+      if (!map.getLayer(CAPA_NUCLEO)) {
+        map.addLayer({
+          id: CAPA_NUCLEO,
+          type: 'circle',
+          source: SOURCE_ID,
+          paint: {
+            'circle-radius': [
+              'interpolate', ['linear'], ['get', 'nivelDb'],
+              -60, 3,
+              -45, 4.5,
+              -30, 6
+            ],
+            'circle-color': COLOR_POR_NIVEL(),
+            'circle-opacity': 0.9,
+            'circle-stroke-width': 1.5,
             'circle-stroke-color': '#ffffff',
-            'circle-stroke-opacity': 0.9
+            'circle-stroke-opacity': 0.8
+          }
+        });
+      }
+      // Pulso: solo el punto más reciente. Su radio y opacidad los maneja
+      // tickPulso; aquí nace con los valores del arranque de ciclo.
+      if (!map.getLayer(CAPA_PULSO)) {
+        map.addLayer({
+          id: CAPA_PULSO,
+          type: 'circle',
+          source: PULSO_SOURCE_ID,
+          paint: {
+            'circle-radius': 8,
+            'circle-radius-transition': { duration: 150, delay: 0 },
+            'circle-color': 'rgba(0,0,0,0)',
+            'circle-stroke-color': COLOR_POR_NIVEL(),
+            'circle-stroke-width': 2.2,
+            'circle-stroke-opacity': 0.3,
+            'circle-stroke-opacity-transition': { duration: 150, delay: 0 }
           }
         });
       }
@@ -752,6 +910,7 @@
         arrancarCrono();
         pedirWakeLock();
         ensureLayer();
+        arrancarPulso();
         intervalo = global.setInterval(muestrear, INTERVALO_MS);
       })
       .catch(falloPermiso);
@@ -760,6 +919,7 @@
   function detener() {
     if (midiendo) paradoEn = Date.now();
     midiendo = false;
+    pararPulso();
     if (intervalo) { global.clearInterval(intervalo); intervalo = 0; }
     if (watchId != null && navigator.geolocation) {
       try { navigator.geolocation.clearWatch(watchId); } catch (e) { /* ya parado */ }
@@ -821,6 +981,7 @@
     map.on('style.load', function () {
       ensureLayer(true);
       pintarPuntos();
+      if (midiendo) arrancarPulso();
     });
 
     if (map.isStyleLoaded()) ensureLayer();

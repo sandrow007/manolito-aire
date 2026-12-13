@@ -2179,23 +2179,52 @@ body.mode-peque .im-lost-btn{
    estiraba a todo el ancho de la tarjeta y parecían gigantes. Ahora
    cada foto tiene ancho tope (240px) y la rejilla se centra; con varias
    fotos se reparten igual que siempre, y en todos los modos (peque,
-   yayo, científico, accesible) se ve igual que en el modo normal. */
+   yayo, científico, accesible) se ve igual que en el modo normal.
+   14-dic-2026 (orden del jefe): FUERA el hueco a la derecha. Antes la
+   rejilla reservaba una columna de más (3 fotos en una parrilla de 4)
+   y quedaba un vacío feo al final. Ahora el ancho se reparte entre las
+   fotos que hay de verdad (data-fotos lo pone el propio index.html): con
+   varias llenan la fila a partes iguales y solo con UNA foto se mantiene
+   el tope de 240px del 13-dic, para que no salga gigante. */
 .salidas-calle-fotos{
   margin-top:12px;
   display:grid;
-  grid-template-columns:repeat(auto-fit, minmax(150px, 240px));
+  grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
   gap:10px;
-  justify-content:start;
+}
+.salidas-calle-fotos[data-fotos="1"]{
+  grid-template-columns:minmax(150px, 240px);
 }
 .salidas-calle-fotos img{
   width:100%;
-  max-width:240px;
   height:auto;
   aspect-ratio:3 / 4;
   object-fit:cover;
   border-radius:10px;
   border:1px solid var(--line);
   display:block;
+}
+.salidas-calle-fotos[data-fotos="1"] img{
+  max-width:240px;
+}
+/* En pantalla estrecha, una foto por fila a todo lo ancho. Con dos por fila
+   y una tercera suelta volvía el hueco a la derecha en la última fila. */
+@media (max-width:560px){
+  .salidas-calle-fotos{ grid-template-columns:1fr; }
+  .salidas-calle-fotos[data-fotos="1"]{ grid-template-columns:minmax(150px, 240px); }
+}
+
+/* 14-dic-2026 (orden del jefe): las tarjetas de «Manolit∞ sale a la calle»
+   van SIN MARCO. El fondo y el relleno de .chart-card creaban una caja
+   dentro de la sección que desalineaba los textos respecto al resto de la
+   página y rompía la piel Manolit. Aquí el contenido respira como en
+   cualquier otra sección, con su separación vertical y nada más. El resto
+   de .chart-card de la web (gráficas de aire, etc.) no se toca. */
+#salidasCalle .chart-card{
+  background:transparent;
+  border-radius:0;
+  padding:0;
+  margin-bottom:24px;
 }
 
 /* 08-nov-2026: bloque «Cómo llegar» del anuncio de la feria. El botón usa

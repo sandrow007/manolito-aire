@@ -21,11 +21,18 @@
   'use strict';
 
   /* ---------------- Constantes ajustables -------------------------------- */
-  var UMBRAL_MEDIO_DB = -55; // por debajo: nivel bajo
-  var UMBRAL_ALTO_DB = -40;  // entre medio y alto: nivel medio; por encima: alto
+  // 14-dic-2026 (orden del jefe): RECALIBRADO. La fórmula dividía la energía
+  // entre los 1024 bins del FFT y eso restaba unos 30 dB al resultado, así
+  // que TODO salía "bajo" (verde) aunque subieras la voz. Ahora el Leq es la
+  // SUMA energética de todos los bins (como un sonómetro, nivel total) y los
+  // umbrales van acordes a ese rango. Sigue siendo nivel relativo sin
+  // calibrar, pero responde: ambiente tranquilo en verde, conversación en
+  // ámbar y voz alta o tráfico fuerte en rojo.
+  var UMBRAL_MEDIO_DB = -40; // por debajo: nivel bajo
+  var UMBRAL_ALTO_DB = -20;  // entre medio y alto: nivel medio; por encima: alto
   var MAX_PUNTOS = 3600;     // los datos viven solo en memoria
   var PRECISION_MAX_M = 100; // lecturas GPS peores se descartan (100 m: en móvil urbano 25 m descartaba casi todo)
-  var POSICION_MAX_EDAD_MS = 5000;
+  var POSICION_MAX_EDAD_MS = 10000; // 14-dic-2026: 5 s cortaba la huella al caminar (el GPS del móvil a veces tarda más); 10 s dibuja continuo sin perder fiabilidad
   var FFT_SIZE = 2048;
   var INTERVALO_MS = 250;
 
@@ -74,8 +81,11 @@
 
   // Leq de una ventana a partir del espectro en dB (una entrada por bin FFT)
   // y la frecuencia de cada bin. Suma energética con ponderación A:
-  // Leq = 10·log10( media( 10^((dB_i + A(f_i))/10) ) ). Devuelve dBFS
+  // Leq = 10·log10( SUMA( 10^((dB_i + A(f_i))/10) ) ). Devuelve dBFS-A
   // relativos (0 = fondo de escala digital), sin calibración acústica.
+  // 14-dic-2026: es SUMA, no media. La media por bin restaba ~30 dB con un
+  // FFT de 2048 y dejaba todo en verde. El nivel total de una escena es la
+  // energía de todas sus frecuencias sumadas, no repartida.
   function leqEspectral(nivelesDb, frecuencias) {
     var n = Math.min(nivelesDb.length, frecuencias.length);
     if (!n) return null;
@@ -88,7 +98,7 @@
       suma += Math.pow(10, (db + a) / 10);
     }
     if (suma <= 0) return null;
-    return 10 * Math.log10(suma / n);
+    return 10 * Math.log10(suma);
   }
 
   // Clasificación en tres niveles con los umbrales ajustables de arriba.
@@ -450,22 +460,20 @@
   }
 
   function ocultarIndicador() {
-    // NO se elimina si hay mediciones o un error pendiente: el estado Parado
-    // conserva la pieza con Volver a medir / Nueva medición / Descargar /
-    // Cerrar. Solo se borra cuando no hay nada que ofrecer.
+    // FIX 14-dic-2026 (orden del jefe): el indicador NUNCA desaparece al
+    // parar si ya existía. Antes se borraba cuando no había puntos ni error,
+    // y eso dejaba al usuario sin el botón de Volver a medir justo cuando
+    // más lo necesitaba. Ahora Parar siempre deja la pieza en pausa con su
+    // salida clara (Volver a medir / Nueva medición / Descargar / Cerrar).
+    // Solo el botón Cerrar la elimina, como debe ser.
     if (!indicador) return;
-    if (!puntos.length && !mensajeError) {
-      indicador.remove();
-      indicador = null;
-    } else {
-      indicador.hidden = false;
-      actualizarIndicador();
-    }
+    indicador.hidden = false;
+    actualizarIndicador();
   }
 
-  // Tras Parar: el indicador cambia de estado (nunca desaparece con datos).
+  // Tras Parar: el indicador cambia de estado y sigue a la vista.
   function mostrarIndicadorParado() {
-    if (!puntos.length && !mensajeError) return;
+    if (!indicador && !puntos.length && !mensajeError) return;
     asegurarIndicador();
     indicador.hidden = false;
     actualizarIndicador();
@@ -475,8 +483,14 @@
   // pasar por un sitio con micrófono bloqueado).
   function reanudar() {
     if (midiendo) return;
-    // Repetir permiso al reanudar no tiene sentido (ya se dio). Pero no
-    // forzamos toggle: si el usuario desactivó la capa, no volvemos a medir.
+    // FIX 14-dic-2026 (orden del jefe): al pulsar Parar la casilla quedaba
+    // desmarcada, y estos botones llamaban a iniciar() con ella apagada, así
+    // que iniciar() se autocancelaba ("el usuario apagó la capa") y, si no
+    // había puntos, borraba hasta el indicador. Reanudar y Nueva medición
+    // son una orden expresa de medir, así que vuelven a marcar la casilla.
+    // La protección contraria sigue intacta: si el usuario desmarca la
+    // casilla a mano mientras se pide el permiso, no se mide.
+    if (toggle) toggle.checked = true;
     iniciar(true);
   }
 
@@ -517,7 +531,13 @@
           properties: {
             nivel: p.nivel,
             nivelDb: p.nivelDb != null ? p.nivelDb : p.leq,
-            etiqueta: p.etiqueta || (new Date(p.t).toTimeString().slice(0, 5) + ' · ' + p.nivel)
+            // FIX 14-dic-2026: la etiqueta de texto solo en la medición más
+            // reciente. Antes CADA punto llevaba su "12:34 · medio" y al
+            // caminar se formaba un muro de texto ilegible sobre el mapa.
+            // El resto de puntos se leen por su color y sus ondas.
+            etiqueta: (i === puntos.length - 1)
+              ? (p.etiqueta || (new Date(p.t).toTimeString().slice(0, 5) + ' · ' + p.nivel))
+              : ''
           },
           geometry: { type: 'Point', coordinates: [p.lon, p.lat] }
         };
@@ -638,8 +658,8 @@
             'circle-radius': [
               'interpolate', ['linear'], ['get', 'nivelDb'],
               -60, 12,
-              -45, 22,
-              -30, 36
+              -35, 22,
+              -10, 34
             ],
             'circle-color': COLOR_POR_NIVEL(),
             'circle-opacity': 0.08,
@@ -656,8 +676,8 @@
             'circle-radius': [
               'interpolate', ['linear'], ['get', 'nivelDb'],
               -60, 8,
-              -45, 14,
-              -30, 22
+              -35, 14,
+              -10, 22
             ],
             'circle-color': 'rgba(0,0,0,0)', // hueco: solo vive el borde
             'circle-stroke-color': COLOR_POR_NIVEL(),
@@ -676,8 +696,8 @@
             'circle-radius': [
               'interpolate', ['linear'], ['get', 'nivelDb'],
               -60, 15,
-              -45, 26,
-              -30, 40
+              -35, 26,
+              -10, 38
             ],
             'circle-color': 'rgba(0,0,0,0)',
             'circle-stroke-color': COLOR_POR_NIVEL(),
@@ -696,8 +716,8 @@
             'circle-radius': [
               'interpolate', ['linear'], ['get', 'nivelDb'],
               -60, 3,
-              -45, 4.5,
-              -30, 6
+              -35, 4.5,
+              -10, 6
             ],
             'circle-color': COLOR_POR_NIVEL(),
             'circle-opacity': 0.9,
@@ -777,7 +797,11 @@
         suma += Math.pow(10, (db + a) / 10);
       }
       if (n > 0 && suma > 0) {
-        energiaSegundo.suma += suma / n;
+        // 14-dic-2026: aquí se acumula la SUMA espectral completa (sin
+        // dividir entre bins, ese era el fallo del verde eterno). La división
+        // de abajo entre energiaSegundo.n es otra cosa y es correcta: es la
+        // media temporal entre las lecturas de 250 ms que forman el segundo.
+        energiaSegundo.suma += suma;
         energiaSegundo.n++;
       }
       if (ahora - inicioSegundo >= 1000 && energiaSegundo.n > 0) {
@@ -789,23 +813,49 @@
     } catch (e) { /* una lectura mala no detiene la medición */ }
   }
 
+  // Distancia corta en metros entre dos puntos (suficiente a escala de calle).
+  function distanciaMetros(lat1, lon1, lat2, lon2) {
+    var dx = (lon2 - lon1) * Math.cos(lat1 * Math.PI / 180) * 111320;
+    var dy = (lat2 - lat1) * 110540;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
   function cerrarSegundo(leq) {
     nivelActual = nivelDesdeLeq(leq);
     // Punto solo si hay posición fresca y con precisión aceptable.
     if (ultimaPos && ultimaPos.acc <= PRECISION_MAX_M &&
         Date.now() - ultimaPos.t <= POSICION_MAX_EDAD_MS && nivelActual) {
-      agregarPunto(puntos, {
-        t: Date.now(),
-        lat: ultimaPos.lat,
-        lon: ultimaPos.lon,
-        acc: ultimaPos.acc,
-        leq: leq,
-        nivel: nivelActual,
-        nivelDb: Math.round(leq * 10) / 10,
-        // Etiqueta del punto: "12:34 · medio", para que el mapa diga qué es.
-        etiqueta: new Date().toTimeString().slice(0, 5) + ' · ' +
-          t('noise' + nivelActual.charAt(0).toUpperCase() + nivelActual.slice(1), nivelActual)
-      });
+      var ahora = Date.now();
+      var etiqueta = new Date().toTimeString().slice(0, 5) + ' · ' +
+        t('noise' + nivelActual.charAt(0).toUpperCase() + nivelActual.slice(1), nivelActual);
+      // FIX 14-dic-2026 (orden del jefe): la capa debe SEGUIR LOS PASOS, no
+      // apilarse. Antes se añadía un punto cada segundo aunque estuvieras
+      // quieto, y se amontonaban decenas en el mismo sitio hasta formar una
+      // mancha. Ahora, si no te has movido 3 m del último punto, ese punto
+      // se ACTUALIZA con la lectura nueva en vez de duplicarse. Caminando,
+      // se va dibujando una huella limpia, un punto cada pocos metros.
+      var ultimo = puntos.length ? puntos[puntos.length - 1] : null;
+      if (ultimo && distanciaMetros(ultimo.lat, ultimo.lon, ultimaPos.lat, ultimaPos.lon) < 3) {
+        ultimo.t = ahora;
+        ultimo.lat = ultimaPos.lat;
+        ultimo.lon = ultimaPos.lon;
+        ultimo.acc = ultimaPos.acc;
+        ultimo.leq = leq;
+        ultimo.nivel = nivelActual;
+        ultimo.nivelDb = Math.round(leq * 10) / 10;
+        ultimo.etiqueta = etiqueta;
+      } else {
+        agregarPunto(puntos, {
+          t: ahora,
+          lat: ultimaPos.lat,
+          lon: ultimaPos.lon,
+          acc: ultimaPos.acc,
+          leq: leq,
+          nivel: nivelActual,
+          nivelDb: Math.round(leq * 10) / 10,
+          etiqueta: etiqueta
+        });
+      }
       pintarPuntos();
     }
     actualizarIndicador();

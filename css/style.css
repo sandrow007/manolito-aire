@@ -2174,6 +2174,23 @@ body.mode-peque .im-lost-btn{
   color:var(--sky-mid);
 }
 
+/* 12-dic-2026: galería de fotos del recuerdo de la feria de Mairena. */
+.salidas-calle-fotos{
+  margin-top:12px;
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+  gap:10px;
+}
+.salidas-calle-fotos img{
+  width:100%;
+  height:auto;
+  aspect-ratio:3 / 4;
+  object-fit:cover;
+  border-radius:10px;
+  border:1px solid var(--line);
+  display:block;
+}
+
 /* 08-nov-2026: bloque «Cómo llegar» del anuncio de la feria. El botón usa
    la clase de la casa .rs-btn-lidar (mismo look que las fuentes de agua),
    aquí solo se organiza la fila sitio + botón. */

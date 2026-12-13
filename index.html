@@ -2435,7 +2435,30 @@
         summaryUpcomingKey: 'calleMairenaUpcoming',
         summaryPastKey: 'calleMairenaPast',
         link: 'https://climatonlab.com/',
-        linkKey: 'calleMairenaLink'
+        linkKey: 'calleMairenaLink',
+        photos: [
+          {
+            src: 'feria-mairena-carpa.jpeg',
+            width: 1536,
+            height: 2048,
+            altKey: 'calleMairenaFotoCarpa',
+            altFallback: 'La carpa de Manolit∞ en la feria, con el cartel de #PlandelÁrbol, la mesa con el portátil y el roll-up.'
+          },
+          {
+            src: 'feria-mairena-mural.jpeg',
+            width: 1536,
+            height: 2048,
+            altKey: 'calleMairenaFotoMural',
+            altFallback: 'Sandro y una compañera de la feria celebrando delante del mural participativo cubierto de notas de colores.'
+          },
+          {
+            src: 'feria-mairena-dibujos.jpeg',
+            width: 1504,
+            height: 2048,
+            altKey: 'calleMairenaFotoDibujos',
+            altFallback: 'Dibujos sobre el clima expuestos en la feria: una niña abrazando la Tierra y animales junto a un cráneo.'
+          }
+        ]
       }
     ];
 
@@ -2466,6 +2489,22 @@
       enlace.rel = 'noopener';
       enlace.textContent = texto(ev.linkKey, 'Climatón Laboratorio Climático');
       li.appendChild(enlace);
+
+      if (esPasado && Array.isArray(ev.photos) && ev.photos.length) {
+        const galeria = document.createElement('div');
+        galeria.className = 'salidas-calle-fotos';
+        ev.photos.forEach((foto) => {
+          const img = document.createElement('img');
+          img.src = foto.src;
+          img.width = foto.width;
+          img.height = foto.height;
+          img.alt = texto(foto.altKey, foto.altFallback);
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          galeria.appendChild(img);
+        });
+        li.appendChild(galeria);
+      }
 
       return li;
     }

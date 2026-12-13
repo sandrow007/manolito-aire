@@ -35,13 +35,31 @@ test('ponderacionA: entrada inválida devuelve -Infinity sin lanzar', () => {
 });
 
 /* ---------------- Leq espectral ----------------------------------------- */
-test('leqEspectral: espectro plano da aproximadamente ese nivel', () => {
-  // 10 bins de 1000 Hz con el mismo nivel: el Leq debe ser ese nivel
-  // (la ponderación A a 1000 Hz es ~0 dB).
+test('leqEspectral: espectro plano suma la energía de todos sus bins', () => {
+  // 10 bins de 1000 Hz con el mismo nivel: el Leq total es ese nivel más
+  // 10·log10(10) = +10 dB (ponderación A a 1000 Hz ~0 dB). Es una SUMA
+  // energética, no una media: la media restaba ~30 dB con el FFT real y
+  // todo salía verde aunque subieras la voz (fallo corregido el 14-dic-2026).
   const niveles = new Array(10).fill(-60);
   const freqs = new Array(10).fill(1000);
   const leq = ruido.leqEspectral(niveles, freqs);
-  assert.ok(Math.abs(leq - -60) < 0.5, `leq = ${leq}, esperado ~-60`);
+  assert.ok(Math.abs(leq - -50) < 0.5, `leq = ${leq}, esperado ~-50`);
+});
+
+test('regresión verde eterno: subir la voz cambia la clasificación', () => {
+  // Espectro realista de 1024 bins. Ambiente tranquilo y voz alta, con la
+  // energía repartida en las frecuencias de habla. El nivel bajo debe salir
+  // 'bajo' y el de voz alta, 'alto'. Si la fórmula volviera a promediar por
+  // bins, ambos caerían por debajo del umbral y este test lo cazaría.
+  const freqs = Array.from({ length: 1024 }, (_, i) => i * 21.5);
+  function espectroVoz(nivelPico) {
+    return freqs.map(f => (f >= 300 && f <= 3400) ? nivelPico : -Infinity);
+  }
+  const tranquilo = ruido.leqEspectral(espectroVoz(-85), freqs);
+  const vozAlta = ruido.leqEspectral(espectroVoz(-35), freqs);
+  assert.equal(ruido.nivelDesdeLeq(tranquilo), 'bajo', `tranquilo = ${tranquilo}`);
+  assert.equal(ruido.nivelDesdeLeq(vozAlta), 'alto', `vozAlta = ${vozAlta}`);
+  assert.ok(vozAlta - tranquilo > 30, 'la diferencia debe ser clara');
 });
 
 test('leqEspectral: más nivel en el espectro, más Leq (monótono)', () => {

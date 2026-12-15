@@ -4116,6 +4116,17 @@ h2.map-title, h2.quantum-badge{ margin:0; }
 .footer-sellos .footer-oficial{ margin-top:0; justify-content:center; flex:none; }
 .footer-sellos .footer-alternativeto{ flex:none; }
 
+/* Insignia de la charla aceptada en FOSDEM 2027 (14-dic-2026). */
+.footer-fosdem{ flex:1 1 100%; display:flex; justify-content:center; }
+.footer-fosdem-link{
+  display:inline-block; max-width:520px; padding:10px 18px;
+  border:1px solid var(--line); border-radius:12px;
+  background:var(--surface); color:var(--accent-text);
+  font-weight:600; font-size:.92rem; text-align:center; line-height:1.35;
+  text-decoration:none; transition:border-color .25s ease, transform .25s ease;
+}
+.footer-fosdem-link:hover{ border-color:var(--accent); transform:translateY(-2px); }
+
 /* d) Los escudos en 2x2 y, en pantallas muy estrechas, apilados.
       La atribución del IGN queda justo debajo, en el HTML. */
 .footer .escudos-fila{

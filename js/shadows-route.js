@@ -4615,7 +4615,7 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
             ultimaCamaraCaminata = [pos0.coords.longitude, pos0.coords.latitude];
           },
           () => { /* sin posición inicial: la primera lectura del watchPosition llevará la cámara */ },
-          { enableHighAccuracy: false, timeout: 8000, maximumAge: 15000 }
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
         );
       } catch (e) { }
       watchId = navigator.geolocation.watchPosition(
@@ -4658,14 +4658,15 @@ window.addEventListener('pagehide', () => controlPantallaCompleta._salirFallback
           }
         },
         () => mostrarEstado(t('locationDenied', 'No se ha podido obtener tu ubicación (¿has denegado el permiso?).'), 'error'),
-        // Batería (sep-2026: el móvil NO se calienta):
-        // enableHighAccuracy:true mantenía el chip GPS del iPhone a máxima
-        // potencia durante TODA la caminata, es hardware de radio, la
-        // fuente de calor nº 1 de cualquier móvil. Con localización por
-        // red/wifi la precisión peatonal en ciudad (±20-40 m) sobra para
-        // seguir la ruta y anunciar pasos, y el chip GPS apenas trabaja.
-        // El filtro de >12 m para mover la cámara absorbe el tembleque.
-        { enableHighAccuracy: false, maximumAge: 3000, timeout: 15000 }
+        // Batería vs. fiabilidad (dic-2026, CORREGIDO): con
+        // enableHighAccuracy:false (solo red/wifi) la posición en muchos
+        // móviles no se refresca mientras andas: la flecha se quedaba
+        // clavada en el punto de salida y parecía que el GPS «se atascaba».
+        // La caminata es la única parte donde la ubicación en vivo es
+        // imprescindible, así que aquí manda el GPS real. El filtro de
+        // >12 m para mover la cámara y el debounce de 1 lectura/s siguen
+        // absorbiendo el tembleque sin calentar el móvil.
+        { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 }
       );
     });
 
